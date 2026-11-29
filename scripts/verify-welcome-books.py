@@ -5,6 +5,7 @@ from pathlib import Path
 import sys,subprocess as sp,json,re,unicodedata as ud,xml.etree.ElementTree as ET
 from PIL import Image,ImageDraw,ImageOps
 repo=Path(__file__).resolve().parents[1]
+catalogs={locale:json.loads((repo/'public/book-locales'/(locale+'.js')).read_text().split('Object.freeze(',1)[1].rsplit(');',1)[0]) for locale in ['el-GR','en-GB','de-DE','fr-FR','it-IT','es-ES']}
 p=Path(sys.argv[1]);fixtures=json.loads((p/'fixtures.json').read_text());results=[]
 def run(*args):return sp.check_output(args,stderr=sp.STDOUT).decode()
 def norm(text):return re.sub(r'\s+','',ud.normalize('NFC',text))
@@ -44,6 +45,12 @@ for f in fixtures:
     bb=[float(b.attrib[k]) for k in ['xMin','yMin','xMax','yMax']]
     if min(aa[2],bb[2])-max(aa[0],bb[0])>1 and min(aa[3],bb[3])-max(aa[1],bb[1])>1:overlaps.append([no,aa,bb])
  assert 'NotoSans' in fonts and all('yes yes yes' in re.sub(r' +',' ',line) for line in fonts.splitlines()[2:] if line.strip()),fonts
+ if f.get('language'):
+  c=catalogs[f['language']]
+  assert c['title'] in info,(f['id'],'localized metadata title')
+  for key in ['wifi_name','wifi_password','checkin','checkout']:
+   if f['model'].get(key,'').strip():assert norm(c[key]) in norm(text),(f['id'],'missing localized field label',key)
+  if f.get('fallbackSections'):assert norm(c['fallback']) in norm(text) and norm(c['original']) in norm(text),(f['id'],'missing original-language disclosure')
  assert f['destination'] in urls
  assert not missing,(f['id'],missing)
  assert coverfits,(f['id'],'cover overflow')
@@ -55,6 +62,8 @@ for f in fixtures:
  titles=[('welcome','Welcome'),('wifi_name','Wi-Fi'),('checkin','Check-in & check-out'),('rules','House rules'),('appliances','How things work'),('parking','Parking & transport'),('local_tips','Local favourites'),('emergency','Emergency information'),('contact','Contact your host'),('additional','Good to know')]
  page_text=[norm(''.join(w.text or '' for w in page.findall('.//{*}word'))) for page in pages]
  for key,title in titles:
+  if f.get('language'):
+   section={'wifi_name':'wifi','checkin':'arrival'}.get(key,key);title=catalogs[f['language']][section]
   value=f['model'].get(key,'').strip()
   if value:assert any(norm(title) in pt and norm(value[:20]) in pt for pt in page_text),(f['id'],'stranded heading',title)
  # Replace only this verifier's numbered page/gray renders, so a shorter book
@@ -73,6 +82,13 @@ for size in ['a4','a5']:
  expected=[595.28,841.89] if size=='a4' else [419.53,595.28]
  assert all(abs(a-b)<.1 for a,b in zip([width,height],expected))
  ui.append(dict(size=size,property='Sea View Villa',dimensions=[width,height],passCheck=True))
+# Actual German-output UI download while host interface was French.
+german=p/'ui-download-de-DE-a5.pdf'
+if german.exists():
+ info=run('pdfinfo',str(german));text=run('pdftotext',str(german),'-')
+ assert 'Willkommensbuch' in info and 'Sea View Villa' in text
+ assert norm(catalogs['de-DE']['intro']) in norm(text)
+ ui.append(dict(language='de-DE',hostInterface='fr-FR',size='a5',passCheck=True))
 (p/'ui-validation.json').write_text(json.dumps(ui,indent=2))
 # Grayscale render for QR/presentation inspection, no PDF content changes.
 for image in p.glob('welcome-a5-*.png'):
@@ -101,7 +117,7 @@ for f in fixtures:
  # The flowing cover subtitle must end above the reserved QR panel, including
  # maximum-width titles. This checks text-versus-vector overlap beyond line boxes.
  coverwords=ET.fromstring(run('pdftotext','-bbox-layout',str(p/(f['id']+'.pdf')),'-')).findall('.//{*}page')[0].findall('.//{*}word')
- target=norm('Make yourself at home.');subtitle=[]
+ target=norm(catalogs[f.get('language') or 'en-GB']['intro']);subtitle=[]
  for start in range(len(coverwords)):
   collected='';words=[]
   for word in coverwords[start:]:

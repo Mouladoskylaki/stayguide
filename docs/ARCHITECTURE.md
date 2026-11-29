@@ -1,6 +1,6 @@
 # Architecture — provisional
 
-## Current prototype — committed baseline f263c69, pending W7A review
+## Current prototype — committed baseline 0ad901e, pending W7B review
 - `public/index.html`, `public/app.html`, `public/app.js`, `public/styles.css`: static host/marketing UI.
 - `src/worker.js`: Cloudflare Worker routes/API and SSR guest HTML.
 - `src/qr.js`: local QR SVG generator.
@@ -67,3 +67,16 @@ Stable original/target requests perform two SELECTs instead of the old code-deri
 Snapshot identity is SHA-256 over canonical sorted-key JSON containing the contract version, selected configuration, allowlisted response content and verified internal source/translation rows. Internal rows are hash inputs only, never returned. This binds source versions/languages, guide content/revision, selected target, publication/replacement/manual snapshots, fallback and canonical destination. The response carries `snapshotId` and the same quoted strong ETag. An exact single strong If-Match on a later authenticated GET succeeds only with that identity; changed snapshots return 412. No weak/wildcard/list validators or caching mechanism are introduced. Full details and error states: [W7A tests/contract](TESTING.md#sg-p31-w7a--owner-authenticated-book-content-snapshots).
 
 W7B must fetch this saved DTO, preserve current browser privacy/font/context guards, build using the existing renderer, then recheck the same URL/ETag after asynchronous generation and before download. Any non-200/mismatch cancels rather than substituting content or retrying. Paper size and renderer/catalog/template version remain client export-context concerns; W7A's content identity is not a checksum of PDF bytes. No PDF UI, rendering, storage or endpoint changed here. Final-read/replica freshness and the interval after a later recheck remain production limitations, not a guarantee that content cannot subsequently change.
+
+
+## SG-P31-W7B — multilingual browser books (2026-11-29)
+
+The existing QR & Print workspace has one independent, nonpersistent book output selector: Original (default) or el-GR/en-GB/de-DE/fr-FR/it-IT/es-ES. Host UI locale, source declarations and guest language selection remain separate. Paper size and output changes invalidate pending exports, without triggering new exports or translation generation.
+
+The lazily imported `public/book-content.js` client requires the W7A owner-authenticated saved DTO, exact thirteen-field allowlists, selected locale, canonical same-origin query-free guide URL, opaque snapshot identity and matching strong ETag. Tokens travel in Authorization only. Original also uses this route; editor/local property values never supply PDF text. Known stored owner tokens are checked against every projected printable value, including Wi-Fi. Existing `bookSnapshot` private-content and Unicode/font checks remain, extended to static furniture and its uppercase forms.
+
+After the existing pdfmake/Noto renderer creates a transient Blob, the client repeats the same GET with the exact captured If-Match. Only 200, matching identity/DTO and still-current property/load/QR/export/size/language state permit download. Conflicts, authorization/storage/network/malformed failures cancel; no automatic refresh, regeneration or retry occurs. Client cancellation discards late results; no Blob URL is created before final acceptance. Download URLs are revoked after a short browser-save grace period, including anchor errors. Blob references are transient and become eligible for browser garbage collection after completion/cancellation; no durable PDF storage or additional PDF engine is introduced.
+
+Six frozen catalogs in `public/book-locales/`, selected through `book-i18n.js`, localize cover/intro, all ten section titles, Wi-Fi/arrival labels, QR descriptions, preview warning, page furniture and title/subject metadata. The document language option describes the output furniture, not a claim that unknown original prose has that language or that tagged PDF/accessibility certification is complete. Original retains English furniture and compatible filenames. Target filenames add the locale. Mixed output has one localized notice and original-text section markers, without inferred source-language names. Saved current generated/manual projection and original fallback remain W7A/W6 responsibilities; no translation service, SQL, schema, migration, credential binding or provider enablement changed.
+
+The final GET is an observed-state check, **not a distributed transaction**: content may change immediately afterward, and identical stale replica reads cannot prove production freshness. Production D1/session consistency, safe failed-generation recovery, privacy/ownership/quotas/billing and qualified linguistic/device/physical-print/accessibility gates remain open. [Verification and limits](TESTING.md#sg-p31-w7b--multilingual-a4a5-books).

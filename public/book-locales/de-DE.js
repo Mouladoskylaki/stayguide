@@ -1,0 +1,26 @@
+// Static PDF furniture only; wording awaits qualified linguistic review.
+export default Object.freeze({
+  "title": "Willkommensbuch",
+  "intro": "Fühlen Sie sich wie zu Hause.",
+  "digital": "IHR DIGITALER GÄSTEFÜHRER",
+  "guidance": "Nützliche Hinweise\nfür Ihren Aufenthalt.",
+  "footer": "IHR AUFENTHALT AUF EINEN BLICK",
+  "subject": "Gespeicherter Gästeführer",
+  "fallback": "Einige Abschnitte bleiben in ihrer Originalsprache.",
+  "original": "Originaltext",
+  "welcome": "Willkommen",
+  "wifi": "WLAN",
+  "arrival": "Anreise & Abreise",
+  "rules": "Hausregeln",
+  "appliances": "So funktioniert’s",
+  "parking": "Parken & Verkehr",
+  "local_tips": "Tipps vor Ort",
+  "emergency": "Notfallinformationen",
+  "contact": "Kontakt zum Gastgeber",
+  "additional": "Gut zu wissen",
+  "wifi_name": "Netzwerkname",
+  "wifi_password": "WLAN-Passwort",
+  "checkin": "Anreise",
+  "checkout": "Abreise",
+  "preview": "Lokale Vorschau: Dieses QR-Ziel ist auf anderen Geräten möglicherweise nicht erreichbar."
+});

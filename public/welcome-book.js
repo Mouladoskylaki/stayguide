@@ -1,3 +1,5 @@
+import {bookCatalog} from './book-i18n.js';
+export {prepareVerifiedBook,BookSnapshotError} from './book-content.js';
 import {FIELDS} from './guide-content.js';
 import {FONT_RANGES} from './pdf-font-coverage.js';
 import {previewWarning,qrFilename} from './qr-tools.js';
@@ -5,13 +7,15 @@ import {previewWarning,qrFilename} from './qr-tools.js';
 export class BookContentError extends Error {}
 const hasText=value=>typeof value==='string'&&value.trim().length>0;
 // Explicit projection: never spread an API response, row, token or editor draft.
-export function bookSnapshot(model,destination){
+export function bookSnapshot(model,destination,options={}){
+  const language=options.language??null,catalog=bookCatalog(language);
   const url=new URL(destination);
   if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash||!/^\/g\/[a-f0-9]{16}$/.test(url.pathname))throw new BookContentError('The guest guide destination could not be verified. Reopen QR & print.');
-  const sections=FIELDS.map(section=>Object.freeze({id:section.id,title:section.id==='welcome'?'Welcome':section.title,fields:Object.freeze(section.fields.filter(([key])=>key!=='property_name'&&hasText(model[key])).map(([key,label])=>Object.freeze({key,label,text:model[key]})))})).filter(section=>section.fields.length);
+  const sections=FIELDS.map(section=>Object.freeze({id:section.id,title:catalog[section.id],original:options.fallbackSections?.includes(section.id)===true,fields:Object.freeze(section.fields.filter(([key])=>key!=='property_name'&&hasText(model[key])).map(([key,label])=>Object.freeze({key,label:catalog[key]||label,text:model[key]})))})).filter(section=>section.fields.length);
   if(!hasText(model.property_name))throw new BookContentError('Save a property name before exporting.');
-  const snapshot=Object.freeze({name:model.property_name,destination:url.href,sections:Object.freeze(sections)});
-  for(const {label,text,key} of bookTexts(snapshot)){
+  const snapshot=Object.freeze({name:model.property_name,destination:url.href,language,catalog,fallback:sections.some(s=>s.original),sections:Object.freeze(sections)});
+  for(const {label:printedLabel,text,key} of [...bookTexts(snapshot),...[...Object.values(catalog),catalog.title.toLocaleUpperCase(language||'en-GB'),' · '].map(text=>({label:'Book labels',text,key:'label'}))]){
+    const label=FIELDS.flatMap(s=>s.fields).find(([k])=>k===key)?.[1]||printedLabel;
     // No printed credential values in errors; identify field and Unicode codepoints only.
     const unsupported=[...new Set(Array.from(text).filter(c=>!['\n','\r','\t'].includes(c)&&(/[\p{Cc}\p{Cf}]/u.test(c)||!FONT_RANGES.some(([a,b])=>c.codePointAt(0)>=a&&c.codePointAt(0)<=b))))];
     if(unsupported.length)throw new BookContentError(`${label} contains characters unsupported by the book font (${unsupported.slice(0,6).map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(', ')}). Edit that saved field and use supported text. Nothing was removed or replaced.`);
@@ -21,9 +25,10 @@ export function bookSnapshot(model,destination){
   return snapshot;
 }
 export function bookTexts(snapshot){return [{key:'property_name',label:'Property name',text:snapshot.name},...snapshot.sections.flatMap(s=>s.fields)];}
-export function bookFilename(name,size){
+export function bookFilename(name,size,language=null){
+  bookCatalog(language);
   if(!['A4','A5'].includes(size))throw new Error('Invalid paper size');
-  return qrFilename(name,'svg').replace(/-qr\.svg$/,`-welcome-book-${size.toLowerCase()}.pdf`);
+  return qrFilename(name,'svg').replace(/-qr\.svg$/,`-welcome-book-${language?language+'-':''}${size.toLowerCase()}.pdf`);
 }
 const ink='#292530',accent='#59476b',muted='#625d66',rule='#dcd6df';
 // One local line-icon language; no glyph-font dependencies or external artwork.
@@ -45,7 +50,7 @@ function sectionHeading(section,small,width,first){
       ...(!first?[{canvas:[{type:'line',x1:0,y1:0,x2:width,y2:0,lineWidth:.45,lineColor:rule}],margin:[0,0,0,small?4:6]}]:[]),
       {columns:[
         {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="${icons[section.id]}" fill="none" stroke="${accent}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,width:16},
-        {id:`book-heading-${section.id}-label`,text:section.title,width:'*',bold:true,color:accent,fontSize:small?13:15}
+        {id:`book-heading-${section.id}-label`,text:section.title+(section.original?' · '+section.originalLabel:''),width:'*',bold:true,color:accent,fontSize:small?13:15}
       ],columnGap:8}
     ],headlineLevel:1,margin:[0,first?0:(small?4:6),0,4]
   };
@@ -55,13 +60,13 @@ export function bookDefinition(snapshot,size,qr){
   // Text remains flowing PDF text. Only trusted page furniture/QR uses positioned graphics.
   const small=size==='A5',width=small?419.53:595.28,height=small?595.28:841.89;
   const side=small?32:48,bodyTop=small?46:56,bottom=small?38:44,measure=width-side*2;
-  const warning=previewWarning(snapshot.destination),content=[],longTitle=snapshot.name.length>55;
+  const c=snapshot.catalog||bookCatalog(),warning=previewWarning(snapshot.destination)?c.preview:'',content=[],longTitle=snapshot.name.length>55;
   content.push(
     {text:'StayGuide.',bold:true,fontSize:11,color:accent,margin:[0,small?0:4,0,small?(longTitle?28:52):(longTitle?84:140)]},
-    {text:'WELCOME BOOK',bold:true,fontSize:8,color:accent,characterSpacing:2,margin:[0,0,0,14]},
+    {text:c.title.toLocaleUpperCase(snapshot.language||'en-GB'),bold:true,fontSize:8,color:accent,characterSpacing:2,margin:[0,0,0,14]},
     {id:'book-property-title',text:snapshot.name,bold:true,fontSize:small?25:38,lineHeight:1.02,color:ink,margin:[0,0,0,18]},
     {canvas:[{type:'line',x1:0,y1:0,x2:36,y2:0,lineWidth:1.4,lineColor:accent}],margin:[0,0,0,16]},
-    {text:'Make yourself at home.',fontSize:small?11:13,color:muted}
+    {text:c.intro,fontSize:small?11:13,color:muted}
   );
   // The maximum saved name is 80 characters. A reserved lower band keeps its flow
   // separate from the QR panel; no text is cropped, ellipsized or shrink-fitted.
@@ -70,15 +75,16 @@ export function bookDefinition(snapshot,size,qr){
     {columns:[
       {svg:qr,width:small?100:120},
       {width:'*',stack:[
-        {text:'YOUR DIGITAL GUIDE',fontSize:7.5,bold:true,color:accent,characterSpacing:1.1,margin:[0,4,0,10]},
-        {text:'A little guidance,\nwherever you settle in.',fontSize:small?12:15,bold:true,lineHeight:1.1,margin:[0,0,0,10]},
+        {text:c.digital,fontSize:7.5,bold:true,color:accent,characterSpacing:1.1,margin:[0,4,0,10]},
+        {text:c.guidance,fontSize:small?12:15,bold:true,lineHeight:1.1,margin:[0,0,0,10]},
         {text:snapshot.destination,fontSize:small?8:9,color:muted,link:snapshot.destination}
       ]}
     ],columnGap:small?18:24},
     ...(warning?[{text:warning,fontSize:7.5,color:muted,lineHeight:1.1,margin:[0,14,0,0]}]:[])
   ]});
+  if(snapshot.fallback)content.push({text:c.fallback,fontSize:9,color:muted,margin:[0,8,0,8],pageBreak:'before'});
   for(const [index,section] of snapshot.sections.entries()){
-    content.push({...sectionHeading(section,small,measure,index===0),...(index===0?{pageBreak:'before'}:{})});
+    content.push({...sectionHeading({...section,originalLabel:c.original},small,measure,index===0),...(index===0&&!snapshot.fallback?{pageBreak:'before'}:{})});
     if(section.id==='wifi'){
       // Pair only short, single-line credentials with conservative width allowance.
       // Long/multiline values use the full measure, keeping extraction/read order intact.
@@ -102,7 +108,7 @@ export function bookDefinition(snapshot,size,qr){
     }
   }
   return {
-    info:{title:'Welcome Book',author:'StayGuide',subject:'Saved guest guide'},pageSize:size,
+    info:{title:c.title,author:'StayGuide',subject:c.subject},...(snapshot.language?{language:snapshot.language}:{}),pageSize:size,
     pageMargins:[side,bodyTop,side,bottom],defaultStyle:{font:'Noto',fontSize:small?10.5:11,lineHeight:small?1.1:1.12,color:ink},
     background:page=>page===1?{canvas:[
       {type:'rect',x:0,y:0,w:width,h:height,color:'#fcfaf7'},
@@ -112,10 +118,10 @@ export function bookDefinition(snapshot,size,qr){
     ]}:null,
     header:page=>page===1?null:{margin:[side,small?22:25,side,0],columns:[
       {text:'STAYGUIDE',fontSize:7,bold:true,color:accent,characterSpacing:1.2},
-      {text:'WELCOME BOOK',fontSize:7,color:muted,alignment:'right',characterSpacing:1.1}
+      {text:c.title.toLocaleUpperCase(snapshot.language||'en-GB'),fontSize:7,color:muted,alignment:'right',characterSpacing:1.1}
     ]},
     footer:(page,total)=>page===1?null:{margin:[side,12,side,0],columns:[
-      {text:'YOUR STAY, AT A GLANCE',fontSize:7,color:muted,characterSpacing:.6},
+      {text:c.footer,fontSize:7,color:muted,characterSpacing:.6},
       {text:`${page} / ${total}`,fontSize:8,color:muted,alignment:'right'}
     ]},
     // Ignore a heading's own nested icon/text/divider when looking for following

@@ -218,5 +218,10 @@ export default Object.freeze({
   "Saving correction…": "Guardando corrección…",
   "Correction saved and verified. Your original text is unchanged.": "Corrección guardada y verificada. El texto original no ha cambiado.",
   "This translation changed or could not be saved. Your correction is still here. Copy it somewhere safe, then explicitly refresh saved status to review the latest text.": "Esta traducción ha cambiado o no se ha podido guardar. Tu corrección sigue aquí. Cópiala en un lugar seguro y después actualiza expresamente el estado guardado para revisar el texto más reciente.",
-  "The correction could not be confirmed. Your text is still here. Copy it somewhere safe, then explicitly refresh saved status before saving again.": "No se ha podido confirmar la corrección. Tu texto sigue aquí. Cópialo en un lugar seguro y después actualiza expresamente el estado guardado antes de volver a guardar."
+  "The correction could not be confirmed. Your text is still here. Copy it somewhere safe, then explicitly refresh saved status before saving again.": "No se ha podido confirmar la corrección. Tu texto sigue aquí. Cópialo en un lugar seguro y después actualiza expresamente el estado guardado antes de volver a guardar.",
+  "Welcome Book language": "Idioma del libro de bienvenida",
+  "Original content": "Contenido original",
+  "Saved content changed during export. Review the latest saved guide, then start a new export.": "El contenido guardado cambió durante la exportación. Revisa la guía actual y comienza una nueva exportación.",
+  "Saved book content could not be verified. Check your access and connection, then explicitly start a new export.": "No se pudo verificar el contenido del libro. Comprueba el acceso y la conexión y comienza una nueva exportación.",
+  "The selected book language contains unsupported font characters. No PDF was downloaded.": "El idioma elegido contiene caracteres no compatibles. No se descargó ningún PDF."
 });

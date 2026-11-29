@@ -218,5 +218,10 @@ export default Object.freeze({
   "Saving correction…": "Αποθήκευση διόρθωσης…",
   "Correction saved and verified. Your original text is unchanged.": "Η διόρθωση αποθηκεύτηκε και επαληθεύτηκε. Το αρχικό κείμενο δεν άλλαξε.",
   "This translation changed or could not be saved. Your correction is still here. Copy it somewhere safe, then explicitly refresh saved status to review the latest text.": "Η μετάφραση άλλαξε ή δεν ήταν δυνατή η αποθήκευση. Η διόρθωσή σας παραμένει εδώ. Αντιγράψτε τη σε ασφαλές μέρος και μετά ανανεώστε την αποθηκευμένη κατάσταση για να ελέγξετε το νεότερο κείμενο.",
-  "The correction could not be confirmed. Your text is still here. Copy it somewhere safe, then explicitly refresh saved status before saving again.": "Δεν επιβεβαιώθηκε η διόρθωση. Το κείμενό σας παραμένει εδώ. Αντιγράψτε το σε ασφαλές μέρος και μετά ανανεώστε την αποθηκευμένη κατάσταση πριν αποθηκεύσετε ξανά."
+  "The correction could not be confirmed. Your text is still here. Copy it somewhere safe, then explicitly refresh saved status before saving again.": "Δεν επιβεβαιώθηκε η διόρθωση. Το κείμενό σας παραμένει εδώ. Αντιγράψτε το σε ασφαλές μέρος και μετά ανανεώστε την αποθηκευμένη κατάσταση πριν αποθηκεύσετε ξανά.",
+  "Welcome Book language": "Γλώσσα βιβλίου καλωσορίσματος",
+  "Original content": "Αρχικό περιεχόμενο",
+  "Saved content changed during export. Review the latest saved guide, then start a new export.": "Το αποθηκευμένο περιεχόμενο άλλαξε κατά την εξαγωγή. Ελέγξτε τον τελευταίο αποθηκευμένο οδηγό και ξεκινήστε νέα εξαγωγή.",
+  "Saved book content could not be verified. Check your access and connection, then explicitly start a new export.": "Δεν ήταν δυνατή η επαλήθευση του βιβλίου. Ελέγξτε την πρόσβαση και τη σύνδεσή σας και ξεκινήστε νέα εξαγωγή.",
+  "The selected book language contains unsupported font characters. No PDF was downloaded.": "Η επιλεγμένη γλώσσα περιέχει μη υποστηριζόμενους χαρακτήρες. Δεν έγινε λήψη PDF."
 });

@@ -1,3 +1,4 @@
+import {prepareVerifiedBook,BookSnapshotError} from '../public/book-content.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -39,12 +40,19 @@ function dashboard(initial={},options={}){
     setItem(key,value){if(options.writeFailure||writes.length===options.failAfter)throw Error('private storage details');values.set(key,String(value));writes.push(key);}
   };
   const context=vm.createContext({
-    URL,URLSearchParams,createHostI18n,HOST_LANGUAGES,document:{documentElement:{lang:"en-GB"},querySelectorAll:()=>[...nodes.values()].filter(n=>Object.keys(n.attributes).some(a=>a.startsWith("data-i18n"))),querySelector:element,createElement:()=>new Element(),body:new Element(),addEventListener(){}},
+    URL,URLSearchParams,createHostI18n,HOST_LANGUAGES,prepareVerifiedBook:(c,o)=>prepareVerifiedBook(c,{...o,fetcher:context.fetch}),BookSnapshotError,document:{documentElement:{lang:"en-GB"},querySelectorAll:()=>[...nodes.values()].filter(n=>Object.keys(n.attributes).some(a=>a.startsWith("data-i18n"))),querySelector:element,createElement:()=>new Element(),body:new Element(),addEventListener(){}},
     localStorage,location:{origin:'http://localhost'},navigator:{clipboard:{writeText:options.writeClipboard||(async()=>{})}},
     confirm:msg=>{confirmations.push(msg);return options.confirm!==false;},alert:msg=>alerts.push(msg),prompt:msg=>prompts.push(msg),
     FormData:class {get(key){return element('#drawer-fields').disabled?'':options.form?.[key]??'';}},
     fetch:(path,init)=>{
       if(options.ownerApi){requests.push({path,init});return options.ownerApi(path,init);}
+      if(path.includes('/book-content')){
+        requests.push({path,init});
+        const keys=['property_name','welcome','wifi_name','wifi_password','checkin','checkout','rules','appliances','parking','local_tips','emergency','contact','additional'];
+        const guide=Object.fromEntries(keys.map(k=>[k,'']));Object.assign(guide,{property_name:'Alpha',wifi_name:'Alpha network'},options.savedBook);
+        const data={guide,language:null,fieldLanguages:Object.fromEntries(keys.map(k=>[k,''])),fallbackSections:[],guideUrl:'http://localhost/g/'+a.id,snapshotId:'c'.repeat(64)};
+        return Promise.resolve({status:200,headers:{get:()=> '"'+'c'.repeat(64)+'"'},json:async()=>data});
+      }
       if(path.includes('/translation-capabilities?')){
         capabilityRequests.push({path,init});if(options.capabilityError)return Promise.reject(Error('PRIVATE_CAPABILITY_ERROR'));
         const version=Number(new URL(path,'http://localhost').searchParams.get('expectedSourceVersion'));
@@ -448,7 +456,7 @@ test('book exports ignore unsaved editor drafts and saving contexts',async()=>{
 });
 test('book export captures accepted saved model once and guards duplicate submissions',async()=>{
   const d=await loaded();d.options.form={'book-size':'A4'};d.element('#open-qr').click();
-  d.run('globalThis.bookCalls=0;globalThis.bookCaptured=null;bookTools=Promise.resolve({bookSnapshot(model,url){bookCaptured={...model};return {name:model.property_name,destination:url}},generateBook(snapshot,size,guard){bookCalls++;return new Promise(resolve=>globalThis.finishBook=()=>resolve(null))}})');
+  d.run('globalThis.bookCalls=0;globalThis.bookCaptured=null;bookTools=Promise.resolve({prepareVerifiedBook,BookSnapshotError,bookSnapshot(model,url){bookCaptured={...model};return {name:model.property_name,destination:url}},generateBook(snapshot,size,guard){bookCalls++;return new Promise(resolve=>globalThis.finishBook=()=>resolve(null))}})');
   const first=d.element('#book-form').listeners.submit({preventDefault(){}});await tick();
   await d.element('#book-form').listeners.submit({preventDefault(){}});
   assert.equal(d.run('bookCalls'),1);assert.equal(d.run('bookCaptured.property_name'),'Alpha');assert.equal(d.element('#book-controls').disabled,true);
@@ -456,7 +464,7 @@ test('book export captures accepted saved model once and guards duplicate submis
 });
 test('book errors from a closed or switched workspace cannot change the next property',async()=>{
  const d=await loaded();d.options.form={'book-size':'A5'};d.element('#open-qr').click();
- d.run('bookTools=Promise.resolve({bookSnapshot(model,url){return {name:model.property_name,destination:url}},generateBook(){return new Promise((resolve,reject)=>globalThis.rejectBook=reject)}})');
+ d.run('bookTools=Promise.resolve({prepareVerifiedBook,BookSnapshotError,bookSnapshot(model,url){return {name:model.property_name,destination:url}},generateBook(){return new Promise((resolve,reject)=>globalThis.rejectBook=reject)}})');
  const pending=d.element('#book-form').listeners.submit({preventDefault(){}});await tick();
  d.element('#property-tabs').children[1].click();d.requests.at(-1).reply(response(b,'Beta'));await tick();
  d.element('#open-qr').click();d.run('rejectBook(Error("PRIVATE exception details"))');await pending;
@@ -464,15 +472,15 @@ test('book errors from a closed or switched workspace cannot change the next pro
 });
 test('book generation errors are private and retry controls recover',async()=>{
  const d=await loaded();d.options.form={'book-size':'A4'};d.element('#open-qr').click();
- d.run('bookTools=Promise.resolve({BookContentError:class extends Error{},bookSnapshot(){return {}},generateBook(){throw Error("private-secret-do-not-show")}})');
+ d.run('bookTools=Promise.resolve({prepareVerifiedBook,BookSnapshotError,BookContentError:class extends Error{},bookSnapshot(){return {}},generateBook(){throw Error("private-secret-do-not-show")}})');
  await d.element('#book-form').listeners.submit({preventDefault(){}});
  assert.equal(d.element('#book-controls').disabled,false);assert.equal(d.element('#book-error').hidden,false);assert.ok(!d.element('#book-error').textContent.includes('private-secret'));assert.ok(d.element('#book-error').textContent.includes('retry'));
 });
 test('known owner credentials pasted into a Wi-Fi field cannot enter the PDF generator',async()=>{
- const d=await loaded();d.options.form={'book-size':'A4'};d.run('current.wifi_password=guides[0].token');d.element('#open-qr').click();
- d.run('bookTools=Promise.resolve({BookContentError:class extends Error{},bookSnapshot(){throw Error("must not project")},generateBook(){throw Error("must not generate")}})');
+ const d=await loaded();d.options.form={'book-size':'A4'};d.options.savedBook={wifi_password:a.token};d.element('#open-qr').click();
+ d.run('bookTools=Promise.resolve({prepareVerifiedBook,BookSnapshotError,BookContentError:class extends Error{},bookSnapshot(){throw Error("must not project")},generateBook(){throw Error("must not generate")}})');
  await d.element('#book-form').listeners.submit({preventDefault(){}});
- assert.ok(d.element('#book-error').textContent.includes('owner editing credentials'));assert.ok(!d.element('#book-error').textContent.includes(a.token));assert.equal(d.element('#book-controls').disabled,false);
+ assert.ok(d.element('#book-error').textContent.includes('could not be verified'));assert.ok(!d.element('#book-error').textContent.includes(a.token));assert.equal(d.element('#book-controls').disabled,false);
 });
 
 test('host locale switching retains actual editor draft, identity, revision and property storage with zero requests',async()=>{
@@ -716,4 +724,13 @@ test('C3 requires current real-provenance snapshot and never edits mock/original
 test('C3 two-field arrival and six-locale switching preserve paragraphs, labels and exact draft values',async()=>{
  const d=await loaded();d.run('closeEditor();openEditor(FIELDS.find(s=>s.id==="arrival"))');d.options.form={checkin:'',checkout:''};d.element('#section-translations').open=true;const read=d.run('readSourceMetadata()');d.requests.at(-1).reply({...sourceMeta('en-GB',2),section:'arrival'});await read;d.element('#translation-target').value='de-DE';const view=d.run('readSavedTranslation()');d.requests.at(-1).reply(savedTranslation('generated',{checkin:'Ankunft 15:00.\n\nBitte klingeln.',checkout:'Abreise 11:00.'}));await tick();d.requests.at(-1).reply({...sourceMeta('en-GB',2),section:'arrival'});await view;d.run('beginTranslationCorrection()');assert.equal(d.element('#correct-checkin').value,'Ankunft 15:00.\n\nBitte klingeln.');assert.equal(d.element('#correct-checkout').value,'Abreise 11:00.');d.element('#correct-checkout').value='Geändert 11:00.';const n=d.requests.length;
  for(const locale of Object.keys(HOST_LANGUAGES)){d.run(`hostI18n.setLocale(${JSON.stringify(locale)});applyHostLanguage()`);assert.equal(d.element('#correct-checkout').value,'Geändert 11:00.');assert.equal(d.requests.length,n);assert.equal(d.element('#translation-target').value,'de-DE');}
+});
+
+for(const choice of ['language','size'])test('book '+choice+' change cancels a pending export without stale UI',async()=>{
+ const d=await loaded();d.options.form={'book-size':'A4'};d.element('#open-qr').click();
+ d.run('bookTools=Promise.resolve({prepareVerifiedBook,BookSnapshotError,bookSnapshot(model,url){return {name:model.property_name,destination:url}},generateBook(){return new Promise(r=>globalThis.releasePdf=()=>r({blob:{}}))}})');
+ const pending=d.element('#book-form').listeners.submit({preventDefault(){}});await tick();
+ if(choice==='language')d.element('#book-language').value='de-DE';else d.options.form['book-size']='A5';
+ d.element('#book-form').listeners.change();d.run('releasePdf()');await pending;
+ assert.equal(d.element('#book-controls').disabled,false);assert.equal(d.element('#book-status').textContent,'');assert.equal(d.requests.filter(r=>r.path.includes('/book-content')).length,1);
 });

@@ -1,0 +1,26 @@
+// Static PDF furniture only; wording awaits qualified linguistic review.
+export default Object.freeze({
+  "title": "Libro de bienvenida",
+  "intro": "Siéntete como en casa.",
+  "digital": "TU GUÍA DIGITAL",
+  "guidance": "Información útil\npara tu estancia.",
+  "footer": "TU ESTANCIA DE UN VISTAZO",
+  "subject": "Guía de huéspedes guardada",
+  "fallback": "Algunas secciones permanecen en su idioma original.",
+  "original": "Texto original",
+  "welcome": "Bienvenida",
+  "wifi": "Wi-Fi",
+  "arrival": "Llegada y salida",
+  "rules": "Normas de la casa",
+  "appliances": "Cómo funciona",
+  "parking": "Aparcamiento y transporte",
+  "local_tips": "Recomendaciones locales",
+  "emergency": "Información de emergencia",
+  "contact": "Contacta con tu anfitrión",
+  "additional": "Información útil",
+  "wifi_name": "Nombre de la red",
+  "wifi_password": "Contraseña Wi-Fi",
+  "checkin": "Llegada",
+  "checkout": "Salida",
+  "preview": "Vista previa local: puede que este destino QR no sea accesible desde otro dispositivo."
+});

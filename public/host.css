@@ -420,3 +420,8 @@
 #translation-correction[hidden] { display: none; }
 #correction-fields { margin: 0; padding: 0; border: 0; min-width: 0; }
 #correction-fields textarea { width: 100%; min-width: 0; resize: vertical; }
+
+.book-language { display: grid; gap: 8px; font-size: 13px; font-weight: 650; margin-top: 16px; }
+.book-language select { width: 100%; max-width: 320px; min-width: 0; min-height: 44px; border: 1px solid var(--host-border); border-radius: 8px; padding: 8px; background: var(--host-surface); color: var(--host-ink); font: inherit; }
+.book-paper { min-width: 0; border: 0; padding: 0; margin: 16px 0 0; }
+.book-paper legend { padding: 0; font-size: 13px; font-weight: 650; }

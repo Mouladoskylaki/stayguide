@@ -218,5 +218,10 @@ export default Object.freeze({
   "Saving correction…": "Enregistrement de la correction…",
   "Correction saved and verified. Your original text is unchanged.": "Correction enregistrée et vérifiée. Le texte original reste inchangé.",
   "This translation changed or could not be saved. Your correction is still here. Copy it somewhere safe, then explicitly refresh saved status to review the latest text.": "Cette traduction a changé ou n’a pas pu être enregistrée. Votre correction est toujours ici. Copiez-la en lieu sûr, puis actualisez explicitement l’état enregistré pour consulter le texte le plus récent.",
-  "The correction could not be confirmed. Your text is still here. Copy it somewhere safe, then explicitly refresh saved status before saving again.": "La correction n’a pas pu être confirmée. Votre texte est toujours ici. Copiez-le en lieu sûr, puis actualisez explicitement l’état enregistré avant de l’enregistrer à nouveau."
+  "The correction could not be confirmed. Your text is still here. Copy it somewhere safe, then explicitly refresh saved status before saving again.": "La correction n’a pas pu être confirmée. Votre texte est toujours ici. Copiez-le en lieu sûr, puis actualisez explicitement l’état enregistré avant de l’enregistrer à nouveau.",
+  "Welcome Book language": "Langue du livret d’accueil",
+  "Original content": "Contenu original",
+  "Saved content changed during export. Review the latest saved guide, then start a new export.": "Le contenu enregistré a changé pendant l’exportation. Vérifiez le guide actuel, puis lancez une nouvelle exportation.",
+  "Saved book content could not be verified. Check your access and connection, then explicitly start a new export.": "Le contenu du livret n’a pas pu être vérifié. Vérifiez votre accès et votre connexion, puis lancez une nouvelle exportation.",
+  "The selected book language contains unsupported font characters. No PDF was downloaded.": "La langue choisie contient des caractères non pris en charge. Aucun PDF n’a été téléchargé."
 });

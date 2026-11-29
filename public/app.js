@@ -648,37 +648,38 @@ $('#download-png').addEventListener('click',async()=>{
   }finally{if(isCurrent()){$('#download-png').disabled=false;hostI18n.text($('#download-png'),"Download QR");}}
 });
 // PDF code/font payloads are requested only by an explicit export action.
-let bookTools;
+let bookTools,bookVersion=0;
 function resetBook(){
+  bookVersion++;
   $('#book-controls').disabled=false;hostI18n.text($('#download-book'),"Download PDF");
   $('#book-form').removeAttribute('aria-busy');hostI18n.text($('#book-status'),'');
   hostI18n.text($('#book-error'),'');$('#book-error').hidden=true;hostI18n.text($('#book-property-name'),'');
 }
+$('#book-form').addEventListener('change',()=>{resetBook();if(current)ui('#book-property-name','For {name}',{name:current.property_name});});
 $('#book-form').addEventListener('submit',async event=>{
   event.preventDefault();
   if(!current||storageProblem||editing||editorSaving||!$('#qr-workspace').open||$('#book-controls').disabled)return;
-  const model=current,id=activeId,load=loadVersion,version=qrVersion;
-  const size=new FormData($('#book-form')).get('book-size');
-  const isCurrent=()=>current===model&&activeId===id&&loadVersion===load&&qrVersion===version&&!storageProblem&&!editing&&!editorSaving&&$('#qr-workspace').open;
+  const model=current,id=activeId,load=loadVersion,version=qrVersion,exportVersion=++bookVersion,entry=getEntry();
+  const size=new FormData($('#book-form')).get('book-size'),language=$('#book-language').value||null;
+  const isCurrent=()=>bookVersion===exportVersion&&($('#book-language').value||null)===language&&new FormData($('#book-form')).get('book-size')===size&&current===model&&activeId===id&&loadVersion===load&&qrVersion===version&&!storageProblem&&!editing&&!editorSaving&&$('#qr-workspace').open;
   $('#book-controls').disabled=true;hostI18n.text($('#download-book'),"Preparing…");$('#book-form').setAttribute('aria-busy','true');
   $('#book-error').hidden=true;hostI18n.text($('#book-status'),"Preparing your saved Welcome Book…");
   try{
     if(!bookTools)bookTools=import('./welcome-book.js').catch(error=>{bookTools=null;throw error;});
     const tools=await bookTools;if(!isCurrent())return;
-    // Known owner credentials must never be printed, even if pasted into a guest Wi-Fi field.
-    if(guides.some(entry=>FIELDS.some(section=>section.fields.some(([key])=>typeof model[key]==='string'&&model[key].includes(entry.token)))))throw new tools.BookContentError('Saved guest content contains owner editing credentials. Remove them before exporting.');
-    const snapshot=tools.bookSnapshot(model,location.origin+'/g/'+id);
-    const result=await tools.generateBook(snapshot,size,isCurrent);if(!result||!isCurrent())return;
+    const result=await tools.prepareVerifiedBook({id,token:entry.token,origin:location.origin,language,size},{snapshot:tools.bookSnapshot,generate:tools.generateBook,isCurrent,ownerTokens:guides.map(g=>g.token)});
+    if(!result||!isCurrent())return;
+    const snapshot=result.snapshot;
     const url=URL.createObjectURL(result.blob),link=document.createElement('a');
-    link.href=url;link.download=tools.bookFilename(snapshot.name,size);document.body.append(link);link.click();link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    try{link.href=url;link.download=tools.bookFilename(snapshot.name,size,language);document.body.append(link);link.click();}
+    finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
     ui('#book-status','Your {size} PDF download is ready. If it did not save, choose Download PDF again.',{size});
   }catch(error){
     if(isCurrent()){
       const tools=await bookTools?.catch(()=>null);
       if(!isCurrent())return;
       hostI18n.text($('#book-status'),'');
-      const message=tools&&error instanceof tools.BookContentError?hostBookError(error.message):{key:'Your book could not be prepared. Check your connection and choose Download PDF to retry. No saved content was changed.'};
+      const message=tools&&error instanceof tools.BookSnapshotError?{key:error.changed?'Saved content changed during export. Review the latest saved guide, then start a new export.':'Saved book content could not be verified. Check your access and connection, then explicitly start a new export.'}:tools&&error instanceof tools.BookContentError?hostBookError(error.message):{key:'Your book could not be prepared. Check your connection and choose Download PDF to retry. No saved content was changed.'};
       ui('#book-error',message.key,message.values);
       $('#book-error').hidden=false;$('#book-error').focus();
     }
@@ -701,6 +702,7 @@ $('#copy-link').addEventListener('click',async()=>{
 });
 
 function hostBookError(message){
+  if(message.startsWith('Book labels contains characters unsupported'))return {key:'The selected book language contains unsupported font characters. No PDF was downloaded.'};
   const direct=['The guest guide destination could not be verified. Reopen QR & print.','Save a property name before exporting.','Saved guest content contains owner editing credentials. Remove them before exporting.'];
   if(direct.includes(message))return {key:message};
   for(const section of FIELDS)for(const [,label] of section.fields){

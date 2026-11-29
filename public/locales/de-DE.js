@@ -218,5 +218,10 @@ export default Object.freeze({
   "Saving correction…": "Korrektur wird gespeichert…",
   "Correction saved and verified. Your original text is unchanged.": "Korrektur gespeichert und geprüft. Der Originaltext bleibt unverändert.",
   "This translation changed or could not be saved. Your correction is still here. Copy it somewhere safe, then explicitly refresh saved status to review the latest text.": "Diese Übersetzung wurde geändert oder konnte nicht gespeichert werden. Ihre Korrektur ist noch hier. Kopieren Sie sie an einen sicheren Ort und aktualisieren Sie dann ausdrücklich den gespeicherten Status, um den neuesten Text zu prüfen.",
-  "The correction could not be confirmed. Your text is still here. Copy it somewhere safe, then explicitly refresh saved status before saving again.": "Die Korrektur konnte nicht bestätigt werden. Ihr Text ist noch hier. Kopieren Sie ihn an einen sicheren Ort und aktualisieren Sie dann ausdrücklich den gespeicherten Status, bevor Sie erneut speichern."
+  "The correction could not be confirmed. Your text is still here. Copy it somewhere safe, then explicitly refresh saved status before saving again.": "Die Korrektur konnte nicht bestätigt werden. Ihr Text ist noch hier. Kopieren Sie ihn an einen sicheren Ort und aktualisieren Sie dann ausdrücklich den gespeicherten Status, bevor Sie erneut speichern.",
+  "Welcome Book language": "Sprache des Willkommensbuchs",
+  "Original content": "Originalinhalt",
+  "Saved content changed during export. Review the latest saved guide, then start a new export.": "Der gespeicherte Inhalt wurde während des Exports geändert. Prüfen Sie den aktuellen Gästeführer und starten Sie einen neuen Export.",
+  "Saved book content could not be verified. Check your access and connection, then explicitly start a new export.": "Der Buchinhalt konnte nicht überprüft werden. Prüfen Sie Zugriff und Verbindung und starten Sie einen neuen Export.",
+  "The selected book language contains unsupported font characters. No PDF was downloaded.": "Die gewählte Buchsprache enthält nicht unterstützte Zeichen. Es wurde kein PDF heruntergeladen."
 });
