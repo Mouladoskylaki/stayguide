@@ -18,6 +18,7 @@ import {checkHostWorkspace} from './host-workspace.browser.mjs';
 import {checkHostTranslations} from './host-translations.browser.mjs';
 import {checkHostGeneration} from './host-generation.browser.mjs';
 import {checkHostCorrections} from './host-corrections.browser.mjs';
+import {checkMultilingualAcceptance} from './multilingual-accessibility.browser.mjs';
 
 const root=new URL('../public/',import.meta.url);
 const artifacts=process.env.SG_BROWSER_ARTIFACTS?path.resolve(process.env.SG_BROWSER_ARTIFACTS):await fs.mkdtemp(path.join(os.tmpdir(),'sg-p21-browser-'));
@@ -196,7 +197,9 @@ try{
   await command('Page.bringToFront');
   await send('Browser.grantPermissions',{origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
   await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:path.join(artifacts,'downloads')});
-  if(process.argv.includes('--guest-languages-only')){
+  if(process.argv.includes('--acceptance-only')){
+    await checkMultilingualAcceptance({artifacts,evaluate,command,navigate,waitFor,screenshot,setOfflineGeneration,setDialogAcceptance:value=>{acceptDialog=value;},generationCount:()=>generationRequests});
+  }else if(process.argv.includes('--guest-languages-only')){
     await checkGuestLanguages({db:createLocalDb(),evaluate,command,navigate,waitFor,screenshot,setOfflineGeneration,generationCount:()=>generationRequests});
   }else if(process.argv.includes('--corrections-only')){
     await checkHostCorrections({db:createLocalDb(),evaluate,command,navigate,waitFor,screenshot,setDialogAcceptance:value=>{acceptDialog=value;},setOfflineGeneration,generationCount:()=>generationRequests,correctionCount:()=>correctionRequests,setCorrectionFault:value=>{correctionFault=value;}});
@@ -484,6 +487,7 @@ try{
   await checkHostTranslations({db,evaluate,command,navigate,waitFor,screenshot,setDialogAcceptance:value=>{acceptDialog=value;},generationCount:()=>generationRequests});
   await checkHostGeneration({db:createLocalDb(),evaluate,command,navigate,waitFor,screenshot,setDialogAcceptance:value=>{acceptDialog=value;},setOfflineGeneration,generationCount:()=>generationRequests});
     await checkHostCorrections({db:createLocalDb(),evaluate,command,navigate,waitFor,screenshot,setDialogAcceptance:value=>{acceptDialog=value;},setOfflineGeneration,generationCount:()=>generationRequests,correctionCount:()=>correctionRequests,setCorrectionFault:value=>{correctionFault=value;}});
+  await checkMultilingualAcceptance({artifacts,evaluate,command,navigate,waitFor,screenshot,setOfflineGeneration,setDialogAcceptance:value=>{acceptDialog=value;},generationCount:()=>generationRequests});
   console.log('Screenshots: '+artifacts);
   }
 }finally{
