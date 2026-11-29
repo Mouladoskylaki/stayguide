@@ -1,6 +1,6 @@
 # Architecture — provisional
 
-## Current prototype — committed baseline a87741f, pending W6 review
+## Current prototype — committed baseline f263c69, pending W7A review
 - `public/index.html`, `public/app.html`, `public/app.js`, `public/styles.css`: static host/marketing UI.
 - `src/worker.js`: Cloudflare Worker routes/API and SSR guest HTML.
 - `src/qr.js`: local QR SVG generator.
@@ -15,7 +15,7 @@ Cloudflare Workers + static assets + D1; R2 only if images justify it. SSR publi
 - `POST /api/guides` create; `GET/PATCH /api/guides/:id` authenticated by temporary edit token.
 - `GET /g/:id` public guide (optional saved-only `?lang=` projection); `/g/:id/qr.svg` QR; `/g/:id/card` printable HTML.
 - `GET/POST/PATCH /api/guides/:id/translations`: owner-token checks precede saved reads, explicit version-aware generation and snapshot-CAS correction. Source GET/PATCH and read-only capability routes support the host controls. Real generation remains disabled.
-- Pending W6: `/g/:id` has a native GET language form, six small server-only guest catalogs and a storage-only saved projection. It never constructs the provider boundary. Original selection/invalid or repeated lang parameters normalize to the query-free canonical URL. Known-source and translated text receive language tags; unknown source remains unspecified.
+- W6 (checkpointed as `f263c69`): `/g/:id` has a native GET language form, six small server-only guest catalogs and a storage-only saved projection. It never constructs the provider boundary. Original selection/invalid or repeated lang parameters normalize to the query-free canonical URL. Known-source and translated text receive language tags; unknown source remains unspecified.
 
 ## Hard boundaries
 Temporary edit token in localStorage is NOT production authentication. Public URL does not imply private data protection. Do not publish without proper accounts/sessions, ownership, rate limiting, trial expiry, upload validation, backups, privacy, billing verification, monitoring and deployment review.
@@ -51,8 +51,19 @@ The [acceptance matrix](LAUNCH_ACCEPTANCE_MATRIX.md) proposes measurable criteri
 Historical SG-PAR-01 gaps were subsequently addressed by W1 atomic guide-save revision checks and W2 actual local D1 verification/write-result compatibility. Production/distributed D1 remains unverified. Remaining gaps include fixture policy of eight lifetime attempts/$0.10 shared across the DB, not a production allocation; the historical sequential per-section guest lookup is replaced in pending W6 by a joined read and final snapshot recheck; eligible prose may contain private data; valid saved fields may exceed translation bounds. No fix, queue/cache architecture, quota reset or public enablement is approved here. D1/runtime/restore/load verification, source conflict/API policy, account/trial/privacy/commercial design and media storage still require scoped decisions and evidence.
 
 
-## W6 saved-only guest projection — pending independent review
+## W6 saved-only guest projection — checkpointed f263c69
 
 `src/saved-guide.js` reads existing guide/source/current-ready OpenAI records through `translation-store.snapshot`. The single SELECT joins a coherent SQLite/D1 statement snapshot; a second read checks guide JSON/revision, sources and current translation text/identity before the overlay is used. Any observed change discards the overlay and projects the latest original snapshot. A failed translation read falls back to a fresh ordinary guide read. No lease, attempt, reservation, source declaration, correction or guide write is made. The local adapter adds only the matching read operation. Shared field/protected-string validation remains in `translation-service.js`; provider construction and generation are absent from this reader.
 
 Stable original/target requests perform two SELECTs instead of the old code-derived maximum of approximately nineteen. Joined rows repeat guide JSON; local query counts/timings and payload measurements are evidence, not production performance certification. No cache, queue, schema, migration, dependency or new public API is introduced. Read-only projection is kept separate from HTML so W7 can later reuse the content rules under separate authorization; translated PDF handling is not implemented here. Post-final-read changes and distributed replica freshness cannot be ruled out without production verification. See [W6 verification](TESTING.md#sg-p31-w6--saved-only-guest-language-selection).
+
+
+## W7A owner book-content snapshot — pending independent review
+
+`GET /api/guides/:id/book-content` authenticates the existing temporary owner token before validating/reading book content. No query selects Original; a single lang parameter selects one of six milestone tags. Unsupported/empty/duplicate/extra query parameters reject with 400 rather than changing the request. The JSON response is limited to `{guide, language, fieldLanguages, fallbackSections, guideUrl, snapshotId}`. Strings are allowlisted without HTML encoding or modification; names/Wi-Fi remain saved values, with later PDF privacy/font checks still mandatory. An exact authenticated owner token or recognizable credential syntax accidentally pasted into a returned field causes a non-echoing 422 instead of disclosure.
+
+`src/saved-guide.js` shares W6's two-read verification/projection. W6 still uses safe latest-original fallback after an observed race; book reads instead return an explicit conflict because a stable export identity could not be established. Stable missing/stale/mock/pending/failed/invalid translations retain original content. No provider, credential binding, attempt, reservation, declaration, correction or guide mutation is involved. SQL, schema, adapter and migration contracts are unchanged.
+
+Snapshot identity is SHA-256 over canonical sorted-key JSON containing the contract version, selected configuration, allowlisted response content and verified internal source/translation rows. Internal rows are hash inputs only, never returned. This binds source versions/languages, guide content/revision, selected target, publication/replacement/manual snapshots, fallback and canonical destination. The response carries `snapshotId` and the same quoted strong ETag. An exact single strong If-Match on a later authenticated GET succeeds only with that identity; changed snapshots return 412. No weak/wildcard/list validators or caching mechanism are introduced. Full details and error states: [W7A tests/contract](TESTING.md#sg-p31-w7a--owner-authenticated-book-content-snapshots).
+
+W7B must fetch this saved DTO, preserve current browser privacy/font/context guards, build using the existing renderer, then recheck the same URL/ETag after asynchronous generation and before download. Any non-200/mismatch cancels rather than substituting content or retrying. Paper size and renderer/catalog/template version remain client export-context concerns; W7A's content identity is not a checksum of PDF bytes. No PDF UI, rendering, storage or endpoint changed here. Final-read/replica freshness and the interval after a later recheck remain production limitations, not a guarantee that content cannot subsequently change.

@@ -1,0 +1,79 @@
+// Offline owner book snapshots; synthetic persisted data and hostile live bindings.
+import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {handleRequest} from '../src/worker.js';import {createLocalDb} from '../node/db.mjs';import {createTranslationStore,TRANSLATION_SQL as SQL} from '../src/translation-store.js';import {FIELDS} from '../public/guide-content.js';
+const model={property_name:'Synthetic <Villa> & φίλοι',welcome:'Welcome. 112.',wifi_name:'Unchanged network',wifi_password:'Synthetic WiFi & <value>',checkin:'Arrive 15:00.',checkout:'Leave 11:00.',rules:'No smoking.',parking:'Park here.'};
+async function fixture(t,content=model){
+ fs.mkdirSync('.local/qa',{recursive:true});const dir=fs.mkdtempSync('.local/qa/sg-p31-w7a-api-');t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));const file=dir+'/disposable.json',db=createLocalDb(file),store=createTranslationStore(db);let reads=0,bindings=0,writes=0,inject;
+ const wrapped={prepare(sql){if(!sql.startsWith('SELECT ')){writes++;throw Error('Book mutation forbidden');}const stmt=db.prepare(sql);if(sql!==SQL.snapshot)return stmt;return {bind(...args){const bound=stmt.bind(...args);return {async all(){reads++;if(inject)await inject(reads);return bound.all();}};}};}};
+ const env={DB:wrapped};for(const key of ['OPENAI_API_KEY','TRANSLATION_PROVIDER','TRANSLATION_LIVE_ENABLED'])Object.defineProperty(env,key,{get(){bindings++;throw Error('SYNTHETIC_PRIVATE_BINDING');}});
+ const host=(path,method='GET',body,headers={})=>handleRequest(new Request('https://offline.invalid'+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined}),{DB:db});
+ const owner=await (await host('/api/guides','POST',content)).json(),path='/api/guides/'+owner.id+'/book-content';
+ const book=(query='',{token=owner.token,headers={},origin='https://offline.invalid'}={})=>handleRequest(new Request(origin+path+query,{headers:{Authorization:'Bearer '+token,...headers}}),env);
+ const seed=async(section='welcome',target='de-DE',fields={welcome:'Willkommen. 112.'},{mode='openai',status='ready',source='en-GB'}={})=>{const old=await store.source(owner.id,section);if(old.source_language!==source)assert(await store.setLanguage(owner.id,section,source));const s=await store.source(owner.id,section),claim=section+'-'+target+'-'+mode;assert(await store.claim({...s,claim_id:claim,target_language:target,model:'gpt-6-luna',prompt_version:'hospitality-v1',provider_mode:mode,created_ms:1,lease_until:9999999999999,reservation_nano:660000}));if(status==='ready')assert(await store.publish(claim,JSON.stringify(fields),2));else if(status==='failed')assert(await store.fail(claim));};
+ const patch=async fields=>{const g=await (await host('/api/guides/'+owner.id,'GET',undefined,{Authorization:'Bearer '+owner.token})).json();assert.equal((await host('/api/guides/'+owner.id,'PATCH',fields,{Authorization:'Bearer '+owner.token,'If-Match':'"'+g.revision+'"'})).status,200);};
+ const correct=async(text='Manual correction. 112.')=>{const c=await store.cached(owner.id,'welcome','de-DE','gpt-6-luna','hospitality-v1','openai');assert(await store.correct({translationId:c.claim_id,translatedText:JSON.stringify({welcome:text}),sourceVersion:c.source_version,guideId:owner.id,section:'welcome',targetLanguage:'de-DE',model:c.model,promptVersion:c.prompt_version,sourceLanguage:c.source_language,previousText:c.translated_text}));};
+ return {owner,db,store,path,host,book,guest:()=>handleRequest(new Request('https://offline.invalid/g/'+owner.id+'?lang=de-DE'),env),seed,patch,correct,file,snapshot:()=>fs.readFileSync(file),inject:fn=>inject=fn,get reads(){return reads;},get bindings(){return bindings;},get writes(){return writes;}};
+}
+async function read(f,query='',options){const r=await f.book(query,options);assert.equal(r.status,200);const data=await r.json();assert.equal(r.headers.get('ETag'),'"'+data.snapshotId+'"');assert.match(data.snapshotId,/^[a-f0-9]{64}$/);return {data,etag:r.headers.get('ETag')};}
+test('book snapshot authenticates before source reads or validation; another property token is denied',async t=>{
+ const f=await fixture(t),other=await (await f.host('/api/guides','POST',{property_name:'Other owner'})).json(),before=f.snapshot();for(const token of ['', 'invalid',other.token])assert.equal((await f.book('?lang=invalid',{token})).status,401);assert.equal(f.reads,0);assert.equal(f.bindings,0);assert.deepEqual(f.snapshot(),before);
+});
+test('Original is an explicit allowlisted DTO for all ten section contracts, exact names/WiFi and opaque ETag',async t=>{
+ const f=await fixture(t),before=f.snapshot(),{data}=await read(f);assert.deepEqual(Object.keys(data).sort(),['fallbackSections','fieldLanguages','guide','guideUrl','language','snapshotId']);const fields=[...new Set(FIELDS.flatMap(s=>s.fields.map(([k])=>k)))].sort();assert.deepEqual(Object.keys(data.guide).sort(),fields);assert.deepEqual(Object.keys(data.fieldLanguages).sort(),fields);for(const [k,v] of Object.entries(model))assert.equal(data.guide[k],v);assert.equal(data.language,null);assert.deepEqual(data.fallbackSections,[]);assert.equal(data.guideUrl,'https://offline.invalid/g/'+f.owner.id);assert.equal(data.fieldLanguages.welcome,'');const text=JSON.stringify(data);for(const key of ['edit_token_hash','__stayguide_revision','translationId','translatedText','claim_id','reservation_nano','usage_json','providerMode'])assert(!text.includes(key));assert(!text.includes(f.owner.token));assert.equal(f.reads,2);assert.equal(f.bindings,0);assert.equal(f.writes,0);assert.deepEqual(f.snapshot(),before);
+});
+for(const locale of ['el-GR','en-GB','de-DE','fr-FR','it-IT','es-ES'])test('book snapshot selects only the requested '+locale+' saved content',async t=>{
+ const f=await fixture(t);if(locale!=='en-GB')await f.seed('welcome',locale,{welcome:'Synthetic '+locale+'. 112.'});else assert(await f.store.setLanguage(f.owner.id,'welcome','en-GB'));const before=f.snapshot(),{data}=await read(f,'?lang='+locale);assert.equal(data.language,locale);assert.equal(data.fieldLanguages.welcome,locale);assert.equal(data.guide.welcome,locale==='en-GB'?model.welcome:'Synthetic '+locale+'. 112.');assert.equal(data.guide.property_name,model.property_name);assert.equal(data.guide.wifi_password,model.wifi_password);assert.deepEqual(f.snapshot(),before);assert.equal(f.bindings,0);assert.equal(f.writes,0);
+});
+test('exact stable strong If-Match succeeds; weak, wildcard, list and malformed identities reject',async t=>{
+ const f=await fixture(t),a=await read(f),b=await read(f);assert.equal(a.etag,b.etag);assert.deepEqual(a.data,b.data);assert.deepEqual((await read(f,'',{headers:{'If-Match':a.etag}})).data,a.data);
+ for(const value of ['*','W/'+a.etag,a.data.snapshotId,a.etag+','+a.etag,'"short"'])assert.equal((await f.book('',{headers:{'If-Match':value}})).status,400);
+});
+test('missing/empty/duplicate/extra or unsupported query parameters are not silently substituted',async t=>{
+ const f=await fixture(t);for(const q of ['?lang=','?lang=ja-JP','?lang=de-DE&lang=fr-FR','?lang=de-DE&lang=de-DE','?extra=x','?lang=de-DE&extra=x','?lang=%3Cscript%3E'])assert.equal((await f.book(q)).status,400);assert.equal(f.reads,0);assert.equal(f.bindings,0);
+});
+test('source edit changes identity; stale If-Match fails without returning a new guide or ETag',async t=>{
+ const f=await fixture(t);await f.seed();const a=await read(f,'?lang=de-DE');await f.patch({welcome:'Changed original. 112.'});const b=await read(f,'?lang=de-DE');assert.notEqual(a.etag,b.etag);assert.equal(b.data.guide.welcome,'Changed original. 112.');assert(b.data.fallbackSections.includes('welcome'));const r=await f.book('?lang=de-DE',{headers:{'If-Match':a.etag}});assert.equal(r.status,412);assert.equal(r.headers.get('ETag'),null);assert.deepEqual(Object.keys(await r.json()).sort(),['code','error']);
+});
+test('source language/version changes invalidate identity even if original prose remains identical',async t=>{
+ const f=await fixture(t);assert(await f.store.setLanguage(f.owner.id,'welcome','en-GB'));const a=await read(f);assert(await f.store.setLanguage(f.owner.id,'welcome','el-GR'));const b=await read(f);assert.notEqual(a.etag,b.etag);assert.equal(b.data.fieldLanguages.welcome,'el-GR');assert(await f.store.setLanguage(f.owner.id,'welcome','en-GB'));const c=await read(f);assert.notEqual(a.etag,c.etag);assert.deepEqual(a.data.guide,c.data.guide);
+});
+test('current manual correction persists, changes identity and does not reserve or generate',async t=>{
+ const f=await fixture(t);await f.seed();const a=await read(f,'?lang=de-DE'),attempt=await f.store.attempted(f.owner.id,'welcome','en-GB','de-DE',2,'gpt-6-luna','hospitality-v1','openai');await f.correct();const before=f.snapshot(),b=await read(f,'?lang=de-DE');assert.notEqual(a.etag,b.etag);assert.equal(b.data.guide.welcome,'Manual correction. 112.');assert.deepEqual(await f.store.attempted(f.owner.id,'welcome','en-GB','de-DE',2,'gpt-6-luna','hospitality-v1','openai'),attempt);assert.deepEqual(f.snapshot(),before);assert.equal(f.writes,0);
+});
+test('publication and translation replacement change identity, without exposing the stored claim identity',async t=>{
+ const f=await fixture(t);await f.seed('welcome','de-DE',{welcome:'Willkommen. 112.'},{status:'pending'});const a=await read(f,'?lang=de-DE');assert(await f.store.publish('welcome-de-DE-openai',JSON.stringify({welcome:'Willkommen. 112.'}),2));const b=await read(f,'?lang=de-DE');assert.notEqual(a.etag,b.etag);
+ // Synthetic replacement at unchanged source/text: no public generation or retry path.
+ const state=JSON.parse(f.snapshot());const row=Object.values(state.translations).find(r=>r.claim_id==='welcome-de-DE-openai');row.claim_id='synthetic-replaced-identity';fs.writeFileSync(f.file,JSON.stringify(state));const c=await read(f,'?lang=de-DE');assert.notEqual(b.etag,c.etag);assert.deepEqual(b.data.guide,c.data.guide);assert(!JSON.stringify(c.data).includes('synthetic-replaced-identity'));
+});
+test('target and canonical destination participate in identity; no token or language query enters QR URL',async t=>{
+ const f=await fixture(t),a=await read(f),b=await read(f,'?lang=fr-FR'),c=await read(f,'',{origin:'https://other-origin.invalid'});assert.notEqual(a.etag,b.etag);assert.notEqual(a.etag,c.etag);assert.equal(b.data.guideUrl,'https://offline.invalid/g/'+f.owner.id);assert(!b.data.guideUrl.includes('?'));assert.equal(c.data.guideUrl,'https://other-origin.invalid/g/'+f.owner.id);
+});
+for(const status of ['mock','pending','failed','invalid','stale'])test(status+' translation is not returned as current book text',async t=>{
+ const f=await fixture(t);await f.seed('welcome','de-DE',{welcome:status==='invalid'?'Missing protected value.':'EXCLUDED 112.'},{mode:status==='mock'?'mock':'openai',status:status==='pending'||status==='failed'?status:'ready'});if(status==='stale')await f.patch({welcome:'Fresh original. 112.'});const before=f.snapshot(),{data}=await read(f,'?lang=de-DE');assert(!data.guide.welcome.includes('EXCLUDED'));assert(!data.guide.welcome.includes('Missing protected'));assert(data.fallbackSections.includes('welcome'));assert.deepEqual(f.snapshot(),before);
+});
+test('two-field arrival, known/unknown/legacy originals and missing targets retain per-field semantics',async t=>{
+ const f=await fixture(t);await f.seed('arrival','de-DE',{checkin:'Ankunft 15:00.',checkout:'Abreise 11:00.'});assert(await f.store.setLanguage(f.owner.id,'rules','ja-JP'));const {data}=await read(f,'?lang=de-DE');assert.equal(data.guide.checkin,'Ankunft 15:00.');assert.equal(data.guide.checkout,'Abreise 11:00.');assert.equal(data.fieldLanguages.checkin,'de-DE');assert.equal(data.fieldLanguages.rules,'ja-JP');assert.equal(data.fieldLanguages.welcome,'');assert(data.fallbackSections.includes('rules'));assert(!data.fallbackSections.includes('arrival'));
+});
+for(const change of ['source','language','correction','publication'])test(change+' during verification returns explicit conflict, never mixed content',async t=>{
+ const f=await fixture(t);await f.seed('welcome','de-DE',{welcome:'Previous. 112.'},{status:change==='publication'?'pending':'ready'});f.inject(async n=>{if(n===2){if(change==='source')await f.patch({welcome:'New original. 112.'});else if(change==='language')assert(await f.store.setLanguage(f.owner.id,'welcome','el-GR'));else if(change==='correction')await f.correct();else assert(await f.store.publish('welcome-de-DE-openai',JSON.stringify({welcome:'Published. 112.'}),2));}});const r=await f.book('?lang=de-DE');assert.equal(r.status,409);const body=await r.json();assert.equal(body.code,'book_snapshot_changed');assert(!('guide' in body));assert.equal(r.headers.get('ETag'),null);assert.equal(f.reads,2);
+});
+test('conditional concurrent correction yields 412, not an apparently matching verified snapshot',async t=>{
+ const f=await fixture(t);await f.seed();const a=await read(f,'?lang=de-DE');f.inject(async n=>{if(n===4)await f.correct();});assert.equal((await f.book('?lang=de-DE',{headers:{'If-Match':a.etag}})).status,412);
+});
+test('unreadable snapshot fails sanitized; ordinary W6 guest path still has safe original fallback',async t=>{
+ const f=await fixture(t);f.inject(async()=>{throw Error('SYNTHETIC_PRIVATE_DATABASE_PATH');});const r=await f.book();assert.equal(r.status,503);assert(!(await r.text()).includes('PRIVATE_DATABASE'));assert.equal(r.headers.get('ETag'),null);assert.equal(f.writes,0);assert.equal(f.bindings,0);const guest=await f.guest();assert.equal(guest.status,200);assert((await guest.text()).includes('Welcome. 112.'));
+});
+test('an authenticated edit token accidentally pasted into a guest field is never echoed as book content',async t=>{
+ const f=await fixture(t);await f.patch({wifi_password:f.owner.token});const before=f.snapshot(),r=await f.book();assert.equal(r.status,422);assert(!(await r.text()).includes(f.owner.token));assert.equal(r.headers.get('ETag'),null);assert.deepEqual(f.snapshot(),before);
+});
+test('snapshot is property-specific even for identical saved content; another property identity cannot match',async t=>{
+ const f=await fixture(t),other=await (await f.host('/api/guides','POST',model)).json(),a=await read(f);const r=await handleRequest(new Request('https://offline.invalid/api/guides/'+other.id+'/book-content',{headers:{Authorization:'Bearer '+other.token,'If-Match':a.etag}}),{DB:f.db});assert.equal(r.status,412);assert(!JSON.stringify(a.data).includes(other.token));
+});
+test('name and WiFi edits change identity even when translation source versions are unchanged',async t=>{
+ const f=await fixture(t);await f.seed();const source=await f.store.source(f.owner.id,'welcome'),a=await read(f,'?lang=de-DE');await f.patch({property_name:'Renamed synthetic property',wifi_password:'New synthetic WiFi value'});assert.deepEqual(await f.store.source(f.owner.id,'welcome'),source);const before=f.snapshot(),b=await read(f,'?lang=de-DE');assert.notEqual(a.etag,b.etag);assert.equal(b.data.guide.property_name,'Renamed synthetic property');assert.equal(b.data.guide.wifi_password,'New synthetic WiFi value');assert.equal(b.data.guide.welcome,'Willkommen. 112.');assert.deepEqual(f.snapshot(),before);assert.equal((await f.book('?lang=de-DE',{headers:{'If-Match':a.etag}})).status,412);
+});
+test('recognizable provider/authentication credentials pasted into original fields are not echoed',async t=>{
+ for(const value of ['sk-'+'SYNTHETIC'.repeat(4),'Bearer '+'SYNTHETIC_AUTH_VALUE','-----BEGIN SYNTHETIC PRIVATE KEY-----']){
+  const f=await fixture(t);await f.patch({wifi_password:value});const before=f.snapshot(),r=await f.book();assert.equal(r.status,422);assert(!(await r.text()).includes(value));assert.equal(r.headers.get('ETag'),null);assert.deepEqual(f.snapshot(),before);assert.equal(f.bindings,0);
+ }
+});

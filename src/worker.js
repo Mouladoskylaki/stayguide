@@ -1,4 +1,4 @@
-import {readSavedGuide} from './saved-guide.js';
+import {readSavedGuide,readBookContent,BookSnapshotChanged} from './saved-guide.js';
 import {GUEST_CATALOGS,GUEST_LANGUAGES,guestSelection} from './guest-i18n.js';
 import {createTranslationStore} from './translation-store.js';
 import {createTranslationService,TRANSLATABLE_SECTIONS,TRANSLATION_CONFIG,isGenerationLocale} from './translation-service.js';
@@ -109,7 +109,29 @@ export async function handleRequest(request,env){
       await env.DB.prepare('INSERT INTO guides (id, edit_token_hash, content_json, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id,await hash(token),stored.contentJson,time,time).run();
       return json({id,token,revision:stored.revision,guide_url:`/g/${id}`,qr_url:`/g/${id}/qr.svg`},201);
     }
-    let m=path.match(/^\/api\/guides\/([a-f0-9]{16})\/translation-sources\/([^/]+)$/);
+    let m=path.match(/^\/api\/guides\/([a-f0-9]{16})\/book-content$/);
+    if(m&&method==='GET'){
+      const row=await lookup(env.DB,m[1]);if(!row)return error('Not found',404);
+      if(!(await checkOwner(request,row)))return error('Not authorized',401);
+      const params=[...url.searchParams],expected=request.headers.get('If-Match');
+      if(params.length>1||params.length===1&&(params[0][0]!=='lang'||!Object.hasOwn(GUEST_CATALOGS,params[0][1])))return error('Invalid book language selection',400);
+      if(expected!==null&&!/^"[a-f0-9]{64}"$/.test(expected))return error('An exact strong book snapshot ETag is required',400);
+      try{
+        const content=await readBookContent(env.DB,row.id,params.length?params[0][1]:null,new URL(`/g/${row.id}`,url.origin).href);
+        // Preserve guest values, but never echo the authenticated edit token if
+        // accidentally pasted into a saved field, or recognizable credential syntax.
+        // Full PDF privacy checks remain later.
+        const ownerToken=request.headers.get('Authorization').slice(7);
+        if(Object.values(content.guide).some(value=>value.includes(ownerToken)||/(?:sk-[A-Za-z0-9_-]{20,}|Bearer\s|-----BEGIN.*PRIVATE KEY)/.test(value)))return json({error:'Saved content contains credentials and cannot be returned for a book.',code:'book_content_unsafe'},422);
+        const etag='"'+content.snapshotId+'"';
+        if(expected!==null&&expected!==etag)return json({error:'The saved book content changed. Fetch a fresh snapshot before exporting.',code:'book_snapshot_changed'},412);
+        return json(content,200,{ETag:etag,'X-Robots-Tag':'noindex, nofollow'});
+      }catch(err){
+        if(err instanceof BookSnapshotChanged)return json({error:'Saved book content changed while being read. Fetch a fresh snapshot before exporting.',code:'book_snapshot_changed'},expected===null?409:412);
+        return json({error:'Saved book content could not be verified.',code:'book_content_unavailable'},503);
+      }
+    }
+    m=path.match(/^\/api\/guides\/([a-f0-9]{16})\/translation-sources\/([^/]+)$/);
     if(m&&(method==='GET'||method==='PATCH')){
       const row=await lookup(env.DB,m[1]);if(!row)return error('Not found',404);
       if(!(await checkOwner(request,row)))return error('Not authorized',401);

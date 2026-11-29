@@ -1,4 +1,4 @@
-// Storage-only projection shared in principle with future print work, not W7 implementation.
+// Storage-only projection for guest SSR and owner book-content snapshots. No PDF rendering.
 // No provider construction, env/credential access, generation, claims or writes.
 import {createTranslationStore} from './translation-store.js';
 import {TRANSLATION_CONFIG as CONFIG,TRANSLATABLE_SECTIONS,fieldsFrom,validateFields} from './translation-service.js';
@@ -22,12 +22,33 @@ function projection(rows,id,target,allowTranslations){
  }
  return {model,languages,fallback};
 }
-export async function readSavedGuide(db,id,target){
+async function readState(db,id,target){
  const store=createTranslationStore(db);
  const first=await store.snapshot(id,target,CONFIG.model,CONFIG.promptVersion);
  // Parse/validate the candidate before the final read. A changed manual result,
  // source declaration, source edit or guide revision fences the entire overlay.
  const candidate=projection(first,id,target,true);
  const current=await store.snapshot(id,target,CONFIG.model,CONFIG.promptVersion);
- return JSON.stringify(first)===JSON.stringify(current)?candidate:projection(current,id,target,false);
+ return {candidate,current,stable:JSON.stringify(first)===JSON.stringify(current)};
+}
+
+export async function readSavedGuide(db,id,target){
+ const state=await readState(db,id,target);
+ return state.stable?state.candidate:projection(state.current,id,target,false);
+}
+export class BookSnapshotChanged extends Error {}
+const canonical=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+export async function readBookContent(db,id,target,guideUrl){
+ const url=new URL(guideUrl);
+ if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash||url.pathname!==`/g/${id}`)throw Error('Invalid book destination');
+ const state=await readState(db,id,target);
+ if(!state.stable)throw new BookSnapshotChanged('Saved content changed during read');
+ const {model,languages,fallback}=state.candidate;
+ const content={guide:model,language:target,fieldLanguages:Object.fromEntries(Object.keys(model).map(k=>[k,languages[k]||''])),fallbackSections:fallback,guideUrl:url.href};
+ // Internal rows include version/identity evidence, never returned to callers.
+ // Bind the DTO too, so a changed fallback/projection result cannot share a tag.
+ const bytes=new TextEncoder().encode(canonical({contract:'book-content-v1',model:CONFIG.model,prompt:CONFIG.promptVersion,content,rows:state.current}));
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ const snapshotId=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+ return {...content,snapshotId};
 }
