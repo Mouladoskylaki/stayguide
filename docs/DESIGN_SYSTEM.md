@@ -1,7 +1,7 @@
 # StayGuide Design System — target direction
 
 ## Source of truth
-The user's two reference mockups, copied to `docs/references/dashboard-and-guest.png` and `docs/references/prints-and-guest.png`, express **direction**, not an already implemented interface. Current v0.2 is an intermediate visual pass, not final parity.
+The user's two reference mockups, copied to `docs/references/dashboard-and-guest.png` and `docs/references/prints-and-guest.png`, express **direction**, not an already implemented interface. The historical v0.2 baseline was an intermediate visual pass, not final parity. Current implementation/verification status is recorded in [ROADMAP.md](ROADMAP.md); the references remain design direction, not proof of implemented photography or reference parity.
 
 ## Visual character
 Warm, inviting hospitality; clean premium feel without heaviness. Soft off-white background, dark ink text, restrained violet accent, rounded white cards, subtle shadows, airy spacing, clear icons and friendly property photography. Avoid cold enterprise dashboards, dense forms, neon gradients and excessive decoration.

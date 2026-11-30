@@ -2,6 +2,8 @@
 
 2026-11-29. Baseline: clean `main` at `87b2ec49e6ee97cc9dc20c21001db534319bb2f7` (owner-reviewed W7B checkpoint). **Engineering assessment only; Multilingual v1 is NOT accepted and public launch remains blocked.** No runtime implementation is changed. Test output strings are synthetic routing fixtures, not AI translations or a new linguistic benchmark corpus.
 
+**Current checkpoint status — SG-DOC03 (2026-11-29):** W8A independent review passed; the seven reviewed files were committed and pushed as `a919b0247efac7f70a892552c0b0c837e1207796`. The technical audit is complete; parent SG-P31 remains IN PROGRESS and full multilingual acceptance is pending. All Matrix A statuses, observations, evidence counts, W8B proposals and production/Matrix B gates below are unchanged. The original dated baseline and final review-ready verdict record the audit handoff, not a pending Git checkpoint. SG-P30 is only the next feature-planning candidate, subject to D-008/D-013 and separate authorization; W8B, real-device and PDF accessibility work remain outstanding.
+
 ## Scope and interpretation
 
 This audit builds on W4A–W7B and [SG-PAR-02 Matrix A/B](LAUNCH_ACCEPTANCE_MATRIX.md), rather than repeating provider research or reopening gpt-6-luna Standard Global. A PASS below applies to the bounded technical behavior stated in that row, not qualified linguistic acceptance, every WCAG criterion, production behavior or approval of the matrix's proposed thresholds. Older foundation/specification passages describe earlier checkpoints; they must not override the actual W7B baseline or this current evidence inventory.

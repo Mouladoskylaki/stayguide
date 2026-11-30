@@ -1,12 +1,14 @@
 # Architecture — provisional
 
-## Current prototype — committed baseline 0ad901e, pending W7B review
+## Current prototype — W8A checkpoint a919b02
 - `public/index.html`, `public/app.html`, `public/app.js`, `public/styles.css`: static host/marketing UI.
 - `src/worker.js`: Cloudflare Worker routes/API and SSR guest HTML.
 - `src/qr.js`: local QR SVG generator.
-- `schema.sql` and numbered `migrations/`: guide JSON plus translation source/version, result/provenance, attempt/usage and policy storage. Local/SQLite verification does not certify actual D1 execution.
+- `schema.sql` and numbered `migrations/`: guide JSON plus translation source/version, result/provenance, attempt/usage and policy storage. Actual disposable local workerd/D1 and SQLite/adapter parity are verified; production/distributed D1 remains unverified.
 - `node/server.mjs`, `node/db.mjs`: local Node preview adapter and local JSON persistence. NOT production architecture.
 - `tests/worker.test.js`: Node tests.
+
+Current status (SG-DOC03): W4A–W4B-C3 host localization/source/generation controls/manual corrections, W6 saved-only guest selection and W7A/W7B authenticated multilingual A4/A5 books are checkpointed. W8A technical audit independently reviewed and committed as `a919b0247efac7f70a892552c0b0c837e1207796`; [unchanged findings and limits](SG_P31_W8A_ACCEPTANCE.md). SG-P31 remains IN PROGRESS, normal live generation remains disabled, and W8B/device/PDF accessibility and all production gates remain open. [Milestone ledger](ROADMAP.md#committed-translation-milestones).
 
 ## Proposed production direction — not yet approved as final
 Cloudflare Workers + static assets + D1; R2 only if images justify it. SSR public HTML, optimized image assets, caching only when invalidation is correct. Vanilla ES modules; no frontend framework. One shared guide content model for web and print.
@@ -15,6 +17,7 @@ Cloudflare Workers + static assets + D1; R2 only if images justify it. SSR publi
 - `POST /api/guides` create; `GET/PATCH /api/guides/:id` authenticated by temporary edit token.
 - `GET /g/:id` public guide (optional saved-only `?lang=` projection); `/g/:id/qr.svg` QR; `/g/:id/card` printable HTML.
 - `GET/POST/PATCH /api/guides/:id/translations`: owner-token checks precede saved reads, explicit version-aware generation and snapshot-CAS correction. Source GET/PATCH and read-only capability routes support the host controls. Real generation remains disabled.
+- `GET /api/guides/:id/book-content`: owner-authenticated saved Original/target projection with opaque snapshotId/strong ETag and exact conditional If-Match read; no generation/writes. W7B uses this before local PDF creation and again before download.
 - W6 (checkpointed as `f263c69`): `/g/:id` has a native GET language form, six small server-only guest catalogs and a storage-only saved projection. It never constructs the provider boundary. Original selection/invalid or repeated lang parameters normalize to the query-free canonical URL. Known-source and translated text receive language tags; unknown source remains unspecified.
 
 ## Hard boundaries
@@ -33,6 +36,8 @@ Fast on moderate mobile; SSR readable with JS disabled; minimal JS and CSS; no e
 
 Historical planning at 2026-11-15: [owner-approved alignment](LAUNCH_MULTILINGUAL_ALIGNMENT.md) required server-side translation/cache/corrections/SSR/PDF reuse before those paths existed. Phase 3A/3B subsequently implemented the bounded storage and server/guest foundation below with the approved gpt-6-luna model. UI catalogs/choosers, translated PDFs, media and wider RTL/font support remain open. Do not read earlier unselected-provider or unimplemented-storage descriptions as current status.
 
+
+SG-DOC03 interpretation note (2026-11-29): the Phase 3A/3B sections below preserve their historical implementation boundaries. Their then-pending UI/PDF/D1 statements describe those phases; the current checkpoint summary and subsequent W6–W8A evidence supersede them as status, without changing historical results.
 
 ## SG-P31 Phase 3A — owner-authorized mock-only foundation
 
@@ -58,7 +63,7 @@ Historical SG-PAR-01 gaps were subsequently addressed by W1 atomic guide-save re
 Stable original/target requests perform two SELECTs instead of the old code-derived maximum of approximately nineteen. Joined rows repeat guide JSON; local query counts/timings and payload measurements are evidence, not production performance certification. No cache, queue, schema, migration, dependency or new public API is introduced. Read-only projection is kept separate from HTML so W7 can later reuse the content rules under separate authorization; translated PDF handling is not implemented here. Post-final-read changes and distributed replica freshness cannot be ruled out without production verification. See [W6 verification](TESTING.md#sg-p31-w6--saved-only-guest-language-selection).
 
 
-## W7A owner book-content snapshot — pending independent review
+## W7A owner book-content snapshot — checkpointed 0ad901e
 
 `GET /api/guides/:id/book-content` authenticates the existing temporary owner token before validating/reading book content. No query selects Original; a single lang parameter selects one of six milestone tags. Unsupported/empty/duplicate/extra query parameters reject with 400 rather than changing the request. The JSON response is limited to `{guide, language, fieldLanguages, fallbackSections, guideUrl, snapshotId}`. Strings are allowlisted without HTML encoding or modification; names/Wi-Fi remain saved values, with later PDF privacy/font checks still mandatory. An exact authenticated owner token or recognizable credential syntax accidentally pasted into a returned field causes a non-echoing 422 instead of disclosure.
 

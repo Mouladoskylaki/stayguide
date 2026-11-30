@@ -27,7 +27,9 @@ Trial starts, completed guides, completion time, previews, QR creation, paid con
 
 ## Current status
 
-Current committed baseline: owner-reviewed C3 at `a87741f463c98c82f3ddbd1fe7882dbf83b3cfa9`. W4A provides six-language host UI; W4B source controls, bounded default-off generation controls and authenticated manual corrections are implemented. Owner-authorized W6 now adds saved-only guest language selection/localization and original fallback, verified offline and awaiting independent review; it does not enable real generation or complete parent SG-P31. Translated PDFs, qualified multilingual acceptance and production gates remain open. SG-P22 filled original-content A4/A5 books remain owner-accepted at `c76f32628d83f89855c0dc2c6e5e9bff2a1c141e`. Photography, photographic/blank books, essential printables, optional content/templates/actions and actual-results showcases remain approved public-v1 capability classes requiring implementation/acceptance. [Acceptance matrix](LAUNCH_ACCEPTANCE_MATRIX.md) separates milestone A from full launch B; earlier checkpoint/proposal passages remain historical.
+Current committed baseline: `a919b0247efac7f70a892552c0b0c837e1207796` — owner-reviewed W8A technical audit, committed and pushed. W4A supplies six-language host UI; W4B-A/B/C1/C2/C3 supplies explicit source-language metadata, bounded default-off generation controls, saved previews and authenticated manual correction. W6 supplies saved-only six-language guest SSR/selection and original fallback; W7A/W7B supplies authenticated snapshot/ETag checks and localized A4/A5 exports reusing current saved/manual translations. [Committed milestone ledger](ROADMAP.md#committed-translation-milestones) identifies each checkpoint. **SG-P31 remains IN PROGRESS:** technical audit complete, full multilingual acceptance pending. [W8A findings](SG_P31_W8A_ACCEPTANCE.md) remain unchanged: A1/A3/A4/A7 technical PASS; A2/A5/A6/A8/A10 PARTIAL; A9 BLOCKED. Normal real generation is disabled; no paid generation from guest views or PDF exports.
+
+W8B qualified linguistic/real-device/screen-reader acceptance, actual 200% zoom, PDF tagging/reading order, safe generation recovery, privacy/ownership/quotas/long-content/billing and production/distributed D1 remain outstanding. SG-P32, SG-P40–SG-P43 and every Matrix B public-launch requirement remain intact. SG-P30 photography is the next feature-planning candidate only, subject to D-008/D-013 decisions and separate owner authorization; no implementation starts here. SG-P22 remains owner-accepted at `c76f32628d83f89855c0dc2c6e5e9bff2a1c141e`. Photography/photographic and blank books, essential printables, optional content/templates/actions and actual-results showcases remain required public-v1 capability classes awaiting implementation/acceptance; [Matrix B](LAUNCH_ACCEPTANCE_MATRIX.md#b-full-public-stayguide-launch--additional-gates) is not reduced by this status update.
 
 ### Historical SG-P21 baseline
 Local prototype at SG-P21 checkpoint `e32819af76d96996c35d16dd21b2e7b99d72b918`: multi-property host dashboard, accessible section editor/recovery, SSR guest guide, Wi-Fi password copy/fallback, QR workspace with SVG/PNG downloads and one printable A5 welcome card. Browser Print / Save as PDF for that single card is not a Welcome Book PDF generator. No optional-section activation, photos, translations, Wi-Fi connection QR, native guide sharing or editorial `/guides/` routes. Secure accounts, time-limited trial, billing and production safeguards remain missing. Current evidence and limitations belong in [ROADMAP.md](ROADMAP.md) and [PROGRESS.md](PROGRESS.md).
@@ -44,7 +46,7 @@ Owner-approved in SG-DOC02; these principles do not approve implementation of th
 
 ## Optional content expansion — proposal, not implemented
 
-A proposed **+ Add more information** entry would progressively disclose optional information without lengthening the basic setup. Existing section definitions and editing patterns should be reused across web and print; their current host definition is not yet a shared web/PDF section registry. Prefer extending a logical existing section over duplicate navigation.
+A proposed **+ Add more information** entry would progressively disclose optional information without lengthening the basic setup. Existing section definitions and editing patterns should be reused across web and print; the existing `public/guide-content.js` field registry is already shared by host editing and filled books; guest SSR uses the same established field/section contracts. Prefer extending a logical existing section over duplicate navigation.
 
 | Candidate | Existing coverage / overlap | Proposed treatment to evaluate |
 |---|---|---|
@@ -70,16 +72,20 @@ Requirements to design and approve later, not current behavior:
 
 ## Welcome books and printables — product directions
 
-The filled book remains an existing core requirement. Blank books and additional formats below are candidates, not approved delivery commitments. All share section definitions and saved content where applicable; none gets a separate PDF editor.
+The filled book is implemented. Blank books and the essential-printable capability class remain approved public-v1 requirements under D-020; their precise formats, implementation scopes and acceptance remain open. The directions below do not authorize any new implementation. All reuse established field/section contracts and saved content where applicable; none gets a separate PDF editor.
 
 | Product | Direction and acceptance needs | Existing coverage / boundary |
 |---|---|---|
-| Filled Welcome Book | A4/A5; shared saved content; omit empty fields; independent downloadable PDF; verified pagination, typography and Unicode. Include optional photos only when supported and language selection when stored translations exist. | Core SG-P22 foundation, not implemented. Photos/translations must not block the first useful text-based book. |
-| Blank Welcome Book | A4/A5; basic default template, optional section selection, adequate handwriting space, labels/empty fields with no saved values. Available even for a new property with no guide content. | Proposed separate task if blank layout/testing cannot fit safely into the shared foundation. No completion prerequisites or separate content editor. |
+| Filled Welcome Book | A4/A5; shared saved content; omit empty fields; independent downloadable PDF; verified pagination, typography and Unicode. Include optional photos only when supported and language selection when stored translations exist. | SG-P22 foundation accepted; W7A/W7B saved/manual multilingual output implemented and checkpointed. Qualified language/device/PDF accessibility acceptance and photographic extension remain open. |
+| Blank Welcome Book | A4/A5; basic default template, optional section selection, adequate handwriting space, labels/empty fields with no saved values. Available even for a new property with no guide content. | Required public-v1 capability class; SG-P23 implementation remains proposed/not authorized. Exact blank-layout/testing scope remains open; no separate content editor. |
 | QR Welcome Card | Preserve SG-P21 public-guide QR, SVG/PNG downloads and single A5 welcome card. | Implemented; A4 or compact variants are separate candidates, not available options. |
 | One-Page Quick Guide | Essential information and public-guide QR; readable one-page filled layout, blank variant where practical. | Proposed; explicit overflow/content-selection policy needed, never shrink text until unreadable. |
-| Individual Printables | Wi-Fi card; Wi-Fi connection QR card; House Rules sign; Departure/Check-out checklist; Emergency contacts sheet; Welcome QR sign. | Proposed. Welcome QR sign overlaps the existing card; reuse it. Derive other content from existing sections; connection QR differs from guide QR. |
+| Individual Printables | Wi-Fi card; Wi-Fi connection QR card; House Rules sign; Departure/Check-out checklist; Emergency contacts sheet; Welcome QR sign. | Essential-printable capability class required for public v1; exact subset/variants and SG-P24 implementation remain proposed/not authorized. Welcome QR sign overlaps the existing card; reuse it. Derive other content from existing sections; connection QR differs from guide QR. |
 | Future Printable Kit | Organize available individual exports in one simple workspace, reusing SG-P21. | Deferred; bulk ZIP export is not an MVP requirement. |
+
+### Historical sequencing and technology proposal — superseded
+
+The following two paragraphs retain the original pre-approval planning, not current technology/status: the filled foundation is accepted and browser pdfmake/Noto Sans was approved; D-013 remains open for its other photo/format/discount questions. W7B now adds multilingual output.
 
 SG-P22 should establish the reliable filled A4/A5 foundation first. Filled and blank variants can share section definitions and layout primitives, but blank writing space and selection add distinct pagination/empty-state tests. Recommend a separate blank-book task unless a bounded feasibility review shows both can be delivered without delaying or weakening the filled book. This is a scope recommendation, not authorization to expand SG-P22.
 
@@ -87,7 +93,7 @@ PDF technology remains open under D-013 in [DECISIONS.md](DECISIONS.md). Before 
 
 ## Additional value candidates — not implementation commitments
 
-Priorities below are planning judgments, not measured customer demand. Core denotes an existing product requirement; optional, deferred and research-only capabilities do not become launch gates. No cost, conversion, volume or customer-demand evidence is asserted.
+Priorities below are planning judgments, not measured customer demand. D-020 and Matrix B already establish the public-v1 capability classes; optional host use does not make those classes optional to implement. Exact candidate variants/subsets below still require owner scope and acceptance decisions. Deferred/research-only ideas do not become new launch gates. No cost, conversion, volume or customer-demand evidence is asserted.
 
 | Capability / user problem | Existing coverage or overlap | Proposed value, priority and class | UX complexity | Technical / operating considerations | Dependencies |
 |---|---|---|---|---|---|
@@ -103,13 +109,21 @@ Priorities below are planning judgments, not measured customer demand. Core deno
 | Minimal Usage Statistics: understand usefulness | No analytics; completion counts reflect saved fields only | Research-only, later | Low visible UI; potentially substantial privacy complexity | Minimize collection/retention, avoid invasive tracking, estimate Worker/storage cost and legal obligations | D-008 and SG-P43 privacy review, explicit tracking approval and demonstrated usefulness |
 | Simple Section Organization: navigate larger guides | Fixed ten-section order, empty sections hidden | Deferred optional only if expansion causes a real findability problem | Medium for accessible reorder/hide controls | One order across renderers, stable IDs, backward compatibility; no complex builder | Approved optional-section design and usability evidence |
 
+Historical SG-DOC02 sequencing recommendation (preserved, not the current next-feature candidate):
+
 Suggested order: protect the existing core and essential filled book; evaluate bounded Wi-Fi QR/static suggestions/actions/messages; then optional content/useful exports; then optimized photos. Keep themes/offline/analytics/advanced organization later. Existing photo, translation, account, trial and security tasks retain their approved definitions; this proposal does not authorize a phase reorder or defer first-public-release requirements.
+
+Current SG-DOC03 reconciliation identifies SG-P30 photography as the next feature-planning candidate only, gated by D-008/D-013 and separate owner authorization. Existing account/trial/security and all Matrix B obligations are preserved; no implementation or general phase reorder is authorized.
 
 ## SEO guides direction — proposed research only
 
 Register **SG-SEO-01 — SEO Guides Research & Architecture Proposal**, separately authorized before execution. Proposed audience: vacation-rental owners researching digital guidebooks, welcome books, house manuals, QR guides and printable solutions. A lightweight indexable `/guides/` editorial area must remain distinct from noindex `/g/:id` guest guides. SEO research was subsequently completed and checkpointed under SG-SEO-01; `/guides/` routes remain unimplemented. This section preserves the original research proposal; [ROADMAP.md](ROADMAP.md) records current status.
 
 Research deliverables and coordination with SG-P50 are defined in [IMPLEMENTATION_TASKS.md](IMPLEMENTATION_TASKS.md): verified commercially relevant intent/competitor evidence; three evidence-based guide recommendations with title, URL, outline and unique value; an elegant design-system-aligned landing-page proposal; static/SSR content, metadata/canonicals/sitemap/internal links/appropriate structured data and fast mobile delivery. Do not invent search volumes/difficulty, publish generic mass-produced AI articles or market unavailable features. Future Search Console-assisted research/refresh requires access, approval and human publication review. SG-SEO-01 may proceed independently once authorized; it does not block SG-P22.
+
+## Future strategic research only
+
+Agent-ready / AI Publishing and Free Core remain **FUTURE STRATEGIC RESEARCH ONLY**. No details from separate unsupplied strategic notes are inferred, and no new MCP/Poppy/API implementation, free-plan entitlement or price change is authorized. The approved provisional €1/property/year target and existing commercial rules remain intact. [Research boundaries](ROADMAP.md#future-strategic-research-only).
 
 ## Commercial discipline
 
