@@ -1,10 +1,55 @@
 # Implementation tasks — controlled milestones
 
-**Rule:** One task ID per prompt. Agent must STOP after reporting; no self-directed continuation. Dependencies are explicit. Do not deploy or push.
+**Rule:** One task ID per prompt by default. Agent must STOP after reporting; no self-directed continuation. Only an explicitly owner-approved [batch manifest](#batch-manifest-template) permits continuation between its enumerated subtasks under the [agent contract](../AGENTS.md#explicitly-approved-sequential-batches). Dependencies are explicit. Do not deploy or push.
 
 This file is authoritative for task definitions and acceptance criteria. See [ROADMAP.md](ROADMAP.md) for live statuses, dependency tracking and next steps, [PROGRESS.md](PROGRESS.md) for verification evidence, [DECISIONS.md](DECISIONS.md) for decisions, and [AGENTS.md](../AGENTS.md) for operating rules. Planned work is not implementation authorization.
 
 Current reconciliation (SG-DOC03, 2026-11-29): the committed baseline is W8A `a919b0247efac7f70a892552c0b0c837e1207796`. Dated scope/phase/proposal passages below preserve their original authorization, decisions, citations and acceptance criteria; they are not current pending-work summaries. W4A–W4B-C3 host controls, W6 saved-only guest selection and W7A/W7B multilingual books are implemented and checkpointed. W8A technical audit is complete/independently reviewed; SG-P31 remains IN PROGRESS because full multilingual acceptance is pending. [Committed ledger](ROADMAP.md#committed-translation-milestones) and [unchanged W8A assessment](SG_P31_W8A_ACCEPTANCE.md) govern status. W8B/device/PDF accessibility and production gates stay open. W1/W2/W4–W7 later received bounded approvals; W3 policies and remaining W8 acceptance are not implicitly complete. Existing Matrix A/B requirements and task IDs are unchanged.
+
+## Batch manifest template
+
+Proposed template for explicit owner approval, not authorization to execute any task. Initially list 3–5 tasks for one sequential agent. Existing task definitions, dependencies and statuses remain authoritative; a recommendation is never authorization.
+
+```text
+Batch ID: <unique ID>
+Repository / baseline branch / exact baseline SHA: <values>
+Mode: <read-only | documentation-only | bounded implementation>
+Ordered approved tasks (complete list):
+  1. <ID, objective, allowed files/operations, exclusions>
+     Dependencies: <IDs/preconditions>
+     Acceptance and required focused tests: <commands/evidence>
+  2–5. <same fields; no implicit next tasks>
+Final combined checks: <task-appropriate required checks and scope; code changes
+                       retain npm/focused/regression tests; explicitly approved
+                       read-only research uses citation/completeness/consistency
+                       checks, not per-subtask application test runs>
+Repairs: maximum two in-scope repair passes per task; no unrelated fixes
+STOP: baseline mismatch; unexpected changes; unapproved architecture/schema
+      work; required checks still failing after repairs; permission/security
+      blockers; missing dependencies; resource exhaustion; failed prerequisite
+Git permissions: <branch/worktree creation and location: yes/no;
+                  local checkpoint commits: yes/no, naming and exact scope>
+                 No automatic push/merge/deployment; separate approval required
+Resources: one sequential agent; <time/resource bounds>; record CLI version
+           and session ID; check supported usage information before each task
+Sandbox/network: <least permissive approved mode; allowed local resources;
+                  explicit network restrictions; offline guards/test tooling>
+Security: no unrestricted filesystem access, unauthorized credential reads,
+          paid API calls, production operations or external publishing;
+          approval_policy=never grants no rights; fail closed on denial
+Recovery: preserve state; explicit manual resume and state revalidation;
+          no assumed quota-reset restart or blind replay
+Final evidence: task results; baseline/current HEAD; exact diff/file/commit
+                inventory; test outcomes; historical integrity; limitations;
+                implementation: sanitized review ZIP + SHA-256 manifest and
+                ZIP checksum; strictly read-only research: chat report suffices,
+                no ZIP/artifacts unless explicitly authorized; read-only
+                authorization never grants permission to create files
+Final action: consolidated report; STOP for independent owner review
+Owner approval: <explicit approval of this completed manifest>
+```
+
+See [Git isolation/checkpoints](GIT_WORKFLOW.md#controlled-batch-workflow) and [verification/recovery](TESTING.md#batch-verification-and-recovery). This protocol changes no product decisions or milestone acceptance: SG-P31 remains IN PROGRESS; SG-P30 remains a planning candidate; Matrix A/B requirements remain intact. Equal feature access for all hosts without artificial tiers and the provisional €1/property/year target remain unchanged. Free Core and AI Publishing remain strategic research only. End-to-end unattended execution and quota-reset recovery are unverified; this template promises neither.
 
 ## P0 — Repository and baseline
 - **SG-P00** (first): read-only audit of imported v0.2; inspect Git, code, routes, tests, security gaps, screenshot/reference mismatches. No code changes. Output audit report. Acceptance: actual test result, accurate inventory, risks, next proposed task.
