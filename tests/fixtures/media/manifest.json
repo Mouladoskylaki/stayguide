@@ -1,0 +1,116 @@
+{
+  "syntheticOnly": true,
+  "generator": "Pillow 10.2.0; generate.py",
+  "verification": "Pillow header identification plus actual load; SHA-256",
+  "unavailable": [
+    "C2PA fixture generation/verification; no signing tool installed",
+    "HEIC input fixture and decoder not evaluated"
+  ],
+  "fixtures": [
+    {
+      "file": "animated.webp",
+      "bytes": 236,
+      "sha256": "00b0860fa72fb35093340bf2b6ef51e81703297d4b58814373d9de9e1a89713f",
+      "format": "WEBP",
+      "width": 32,
+      "height": 24,
+      "frames": 2
+    },
+    {
+      "file": "corrupt.png",
+      "bytes": 14,
+      "sha256": "e082e9f9a8f7abcfa32054a5b2735519e4de07b6df82ea23278456dc395f466f",
+      "decode": "rejected"
+    },
+    {
+      "file": "disguised-html.jpg",
+      "bytes": 40,
+      "sha256": "3593c346c78548ec670085d6d506a1619414e9a4a21721d809423daf9dea4f61",
+      "decode": "rejected"
+    },
+    {
+      "file": "disguised-svg.png",
+      "bytes": 75,
+      "sha256": "e29aad87b4297698a1dc3a4e3e27f4c3cea12c7e9c90c51194fe616aa466bbe3",
+      "decode": "rejected"
+    },
+    {
+      "file": "extreme-aspect.png",
+      "bytes": 153,
+      "sha256": "2b503e9fe443ebc1dccdf4c4f5dc7ced3f142ebcab8ecfef5c138f20f3d52d09",
+      "format": "PNG",
+      "width": 2048,
+      "height": 8,
+      "frames": 1
+    },
+    {
+      "file": "metadata-oriented.jpg",
+      "bytes": 244951,
+      "sha256": "279ca92a16d8af371a4fb9958bf0a0fde58724dcbc62221b25068610e49d75b1",
+      "format": "JPEG",
+      "width": 1200,
+      "height": 800,
+      "frames": 1
+    },
+    {
+      "file": "oversized-axis.png",
+      "bytes": 106,
+      "sha256": "554ad0221d6718e5bf361370b1dd5266986d386cde6927bdda591debe0abf4c4",
+      "format": "PNG",
+      "width": 8193,
+      "height": 1,
+      "frames": 1
+    },
+    {
+      "file": "oversized-pixels.png",
+      "bytes": 81766,
+      "sha256": "ec5be2ca114c810a2aad753c49f99b1cc644000a1abc1f084f8ece1a2ff67a8c",
+      "format": "PNG",
+      "width": 6000,
+      "height": 4100,
+      "frames": 1
+    },
+    {
+      "file": "png-named-jpeg.jpg",
+      "bytes": 29069,
+      "sha256": "1e806f84aef0f86c022a74dc25c4745ddb779a9dd9882f0093d35fc57e667afc",
+      "format": "PNG",
+      "width": 1200,
+      "height": 800,
+      "frames": 1
+    },
+    {
+      "file": "truncated.jpg",
+      "bytes": 100,
+      "sha256": "e654e4ff88bf622c75f338a2ed3472c47d5f2ef136c35a290cafc1bf24337042",
+      "decode": "rejected"
+    },
+    {
+      "file": "valid.jpg",
+      "bytes": 244578,
+      "sha256": "88ed42452bce525d695aa776cc06b3efce33df8ace6f41031808ae621e06afd8",
+      "format": "JPEG",
+      "width": 1200,
+      "height": 800,
+      "frames": 1
+    },
+    {
+      "file": "valid.png",
+      "bytes": 29069,
+      "sha256": "1e806f84aef0f86c022a74dc25c4745ddb779a9dd9882f0093d35fc57e667afc",
+      "format": "PNG",
+      "width": 1200,
+      "height": 800,
+      "frames": 1
+    },
+    {
+      "file": "valid.webp",
+      "bytes": 146664,
+      "sha256": "8624e79162f2d7261d1f73055c44c25fc43d5fe114940740f7834525b33df739",
+      "format": "WEBP",
+      "width": 1200,
+      "height": 800,
+      "frames": 1
+    }
+  ]
+}
