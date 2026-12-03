@@ -70,9 +70,12 @@ function jpeg(b){
   if(m===0||m===216||m===1||m>=208&&m<=215)bad('malformed_container');
   if(i+2>b.length)bad('malformed_container');const n=be16(b,i),s=i+2,e=i+n;
   if(n<2||e>b.length)bad('malformed_container');
+  if(scans)bad('unsupported_structure');
   if(m===219){
-   let p=s;while(p<e){const q=b[p++],precision=q>>>4,id=q&15;if(precision>1||id>3||p+64*(precision+1)>e)bad('malformed_container');quant.add(id);p+=64*(precision+1);}if(p!==e)bad('malformed_container');
+   if(s===e)bad('malformed_container');
+   let p=s;while(p<e){const q=b[p++],precision=q>>>4,id=q&15;if(precision>1||id>3||p+64*(precision+1)>e)bad('malformed_container');for(let j=0;j<64;j++)if(precision?be16(b,p+j*2)===0:b[p+j]===0)bad('malformed_container');quant.add(id);p+=64*(precision+1);}if(p!==e)bad('malformed_container');
   }else if(m===196){
+   if(s===e)bad('malformed_container');
    let p=s;while(p<e){if(p+17>e)bad('malformed_container');const id=b[p++];if((id>>>4)>1||(id&15)>3)bad('malformed_container');let sum=0,left=1;for(let j=0;j<16;j++){const v=b[p++];sum+=v;left=left*2-v;if(left<0)bad('malformed_container');}if(!sum||sum>256||p+sum>e)bad('malformed_container');huffman.add(id);p+=sum;}
   }else if(m===192){
    if(components||n<11||b[s]!==8)bad('unsupported_structure');height=be16(b,s+1);width=be16(b,s+3);const c=b[s+5];
